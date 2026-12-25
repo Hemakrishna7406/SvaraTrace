@@ -9,7 +9,7 @@ import wave
 import httpx
 from fastapi.testclient import TestClient
 
-from backend import main
+from backend import auth, main
 from backend.cases import CASES, CASE_BY_ID
 from backend.evaluation import entity_present, tokens, word_error_rate
 from backend.sarvam import PipelineError, run_pipeline
@@ -40,6 +40,12 @@ class TestEvaluation(unittest.TestCase):
 
 class TestApi(unittest.TestCase):
     def setUp(self):
+        self.auth_env = patch.dict(os.environ, {"SVARATRACE_PASSWORD": "", "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_COOKIE_SECURE": "false", "SVARATRACE_PUBLIC_ORIGIN": ""})
+        self.auth_env.start()
+        self.addCleanup(self.auth_env.stop)
+        auth._sessions.clear()
+        auth._attempts.clear()
+        auth._global_attempts.clear()
         self.client = TestClient(main.app)
         self.addCleanup(self.client.close)
         main._live_runs = 0
@@ -66,7 +72,8 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode": "other"}).status_code, 422)
 
     def test_live_audio_and_budget(self):
-        with patch.dict(os.environ, {"SVARATRACE_LIVE_ENABLED": "true", "SARVAM_API_KEY": "test", "SVARATRACE_MAX_LIVE_RUNS": "1"}):
+        with patch.dict(os.environ, {"SVARATRACE_LIVE_ENABLED": "true", "SARVAM_API_KEY": "test", "SVARATRACE_MAX_LIVE_RUNS": "1", "SVARATRACE_PASSWORD":"fixture-test-password"}):
+            self.assertEqual(self.client.post("/api/auth/login", json={"password":"fixture-test-password"}).status_code, 200)
             with patch.object(main, "run_pipeline", return_value=(b"audio-test", "The appointment is with Dr Rao at 4 PM.", 120)):
                 r = self.client.post("/api/runs", json={"case_id": "en-01", "mode": "live"})
                 self.assertEqual(r.status_code, 200)

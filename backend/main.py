@@ -6,15 +6,17 @@ from threading import Lock
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .auth import auth_required, require_workspace, router as auth_router, verify_origin
 from .cases import CASES, CASE_BY_ID
 from .evaluation import evaluate
 from .sarvam import PipelineError, SPEAKER, STT_MODEL, TTS_MODEL, run_pipeline
 
 app = FastAPI(title="SvaraTrace", version="0.1.0")
+app.include_router(auth_router)
 
 
 class RunRequest(BaseModel):
@@ -24,7 +26,7 @@ class RunRequest(BaseModel):
 
 
 def live_available() -> bool:
-    return os.getenv("SVARATRACE_LIVE_ENABLED", "").lower() == "true" and bool(os.getenv("SARVAM_API_KEY", "").strip())
+    return auth_required() and os.getenv("SVARATRACE_LIVE_ENABLED", "").lower() == "true" and bool(os.getenv("SARVAM_API_KEY", "").strip())
 
 
 def max_live_runs() -> int:
@@ -54,7 +56,9 @@ def list_cases():
 
 
 @app.post("/api/runs")
-def run(request: RunRequest):
+def run(request: RunRequest, http_request: Request):
+    verify_origin(http_request)
+    require_workspace(http_request)
     case = CASE_BY_ID.get(request.case_id)
     if case is None:
         raise HTTPException(404, "Unknown curated test case.")
@@ -66,7 +70,7 @@ def run(request: RunRequest):
         notes = "Synthetic transcript for testing the evaluator only. No model, audio, cost, or model latency measured."
     else:
         if not live_available():
-            raise HTTPException(503, "Live mode unavailable. Configure a server-side API key and explicitly enable live testing.")
+            raise HTTPException(503, "Live mode unavailable. Configure workspace authentication and a server-side API key, then explicitly enable live testing.")
         global _live_runs
         with _lock:
             if _live_runs >= max_live_runs():
@@ -94,7 +98,8 @@ def run(request: RunRequest):
 
 
 @app.get("/api/audio/{audio_id}")
-def get_audio(audio_id: str):
+def get_audio(audio_id: str, request: Request):
+    require_workspace(request)
     with _lock:
         audio = _audio_cache.get(audio_id)
     if audio is None:
