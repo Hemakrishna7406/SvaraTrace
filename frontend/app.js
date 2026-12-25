@@ -3,7 +3,7 @@
 
   const $ = (id) => document.getElementById(id);
   const state = {
-    cases: [], selected: null, mode: "fixture", ttsModel: "flash", liveAvailable: false, proAvailable: false,
+    cases: [], selected: null, queueFocus: null, mode: "fixture", ttsModel: "flash", liveAvailable: false, proAvailable: false,
     loading: true, busy: false, casesError: "", runError: "", runs: new Map(),
     sessionRuns: new Map(), savedRuns: [], historyLoading: false, historyError: "", historyReady: false,
     inspected: null, compareCase: null, compareFlash: "", comparePro: "", compareTouched: false,
@@ -122,6 +122,27 @@
       throw new Error("The evaluation response did not match the selected case or returned invalid evidence.");
     }
     return data;
+  }
+
+  function providerLanguage(item) {
+    const code = typeof item?.language_code === "string" ? item.language_code.trim() : "";
+    return /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(code) ? code : "";
+  }
+  function htmlLanguage(item) {
+    const code = providerLanguage(item);
+    // Sarvam's Odia provider code is od-IN; HTML uses the ISO 639-1 tag or-IN.
+    // This mapping is presentation-only. The provider model request is unchanged.
+    return code.toLowerCase() === "od-in" ? "or-IN" : code;
+  }
+  function setSpeechLanguage(node, item) {
+    const lang = htmlLanguage(item);
+    if (lang) node.setAttribute("lang", lang);
+    else node.removeAttribute("lang");
+    node.dir = "auto";
+    return node;
+  }
+  function runLanguage(data) {
+    return providerLanguage(data) ? data : state.cases.find((item) => item.id === data.case_id);
   }
 
   function currentCase() { return state.cases.find((item) => item.id === state.selected) ?? null; }
@@ -293,7 +314,7 @@
     for (const [name, value] of [["Word error rate", metricWer(data)], ["Critical entities", metricEntities(data)], ["Measured latency", metricLatency(data)]]) {
       metrics.append(element("dt", "", name), element("dd", "", value));
     }
-    const transcript = element("p", "compare-transcript", data.transcript || "No transcript returned.");
+    const transcript = setSpeechLanguage(element("p", "compare-transcript", data.transcript || "No transcript returned."), runLanguage(data));
     transcript.dir = "auto";
     column.append(metrics, element("h4", "", "Observed transcript"), transcript, element("h4", "", "Audio evidence"));
     // Persisted records are always transcript-only, even if a server unexpectedly includes a URL.
@@ -357,6 +378,7 @@
     } else {
       refs.compareState.textContent = "Matched pair: same test case, identical spoken reference and identical voice. No new API calls.";
       refs.compareRef.textContent = left.data.reference;
+      setSpeechLanguage(refs.compareRef, runLanguage(left.data));
       refs.compareSpeaker.textContent = "Shared speaker: " + left.data.speaker;
       refs.compareGrid.replaceChildren(compareColumn(left, "Flash baseline"), compareColumn(right, "Pro beta"));
       const delta = Number.isFinite(left.data.wer) && Number.isFinite(right.data.wer) ? (right.data.wer - left.data.wer) * 100 : null;
@@ -371,19 +393,20 @@
     const language = refs.filter.value;
     const search = refs.search.value.trim().toLocaleLowerCase();
     return state.cases.filter((item) => (!language || item.language === language) &&
-      (!search || [item.id, item.language, item.text, ...item.entities].some(
-        (value) => value.toLocaleLowerCase().includes(search))));
+      (!search || [item.id, item.language, item.base_language, item.language_code, item.text, item.reference, ...(item.code_mixed === true ? ["code mixed code-mixed English"] : []), ...item.entities].some(
+        (value) => typeof value === "string" && value.toLocaleLowerCase().includes(search))));
   }
 
   function renderQueue() {
     const visible = filterCases();
     const previousSelection = state.selected;
     if (!visible.some((item) => item.id === state.selected)) state.selected = visible[0]?.id ?? null;
+    if (!visible.some((item) => item.id === state.queueFocus)) state.queueFocus = state.selected;
     synchronizeModel();
     const focusedCase = document.activeElement?.dataset?.caseId;
     refs.count.textContent = state.loading ? "—" : String(state.cases.length);
     refs.queueStatus.textContent = state.loading ? "Loading test cases…" :
-      state.casesError || (visible.length ? `${visible.length} of ${state.cases.length} cases` : "No matching cases");
+      state.casesError || (visible.length ? `${visible.length} of ${state.cases.length} cases · ${new Set(state.cases.map((item) => item.language)).size} categories` : "No matching cases");
     refs.retry.hidden = !state.casesError;
     const fragment = document.createDocumentFragment();
     for (const item of visible) {
@@ -392,10 +415,12 @@
       button.type = "button";
       button.dataset.caseId = item.id;
       button.setAttribute("aria-current", item.id === state.selected ? "true" : "false");
-      button.disabled = state.busy;
+      button.disabled = state.busy || state.loading;
+      button.tabIndex = !button.disabled && item.id === state.queueFocus ? 0 : -1;
+      const preview = setSpeechLanguage(element("span", "case-preview", item.text), item);
+      preview.dir = "auto";
       button.append(
-        element("span", "case-label", item.language), element("span", "case-key", item.id),
-        element("span", "case-preview", item.text)
+        element("span", "case-label", item.language), element("span", "case-key", item.id), preview
       );
       if (item.pro_only === true) button.append(element("span", "case-pro-note", "Pro-only expressive case"));
       const available = [
@@ -408,6 +433,7 @@
       }
       button.addEventListener("click", () => {
         state.selected = item.id;
+        state.queueFocus = item.id;
         state.inspected = null;
         state.runError = "";
         renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary();
@@ -415,8 +441,8 @@
       li.append(button); fragment.append(li);
     }
     refs.caseList.replaceChildren(fragment);
-    if (focusedCase && !state.busy) {
-      Array.from(refs.caseList.querySelectorAll("button")).find((button) => button.dataset.caseId === focusedCase)?.focus();
+    if (focusedCase && !state.busy && !state.loading) {
+      Array.from(refs.caseList.querySelectorAll("button")).find((button) => button.dataset.caseId === state.queueFocus)?.focus();
     }
     if (previousSelection !== state.selected) { state.runError = ""; state.inspected = null; }
   }
@@ -424,21 +450,23 @@
   function renderCase() {
     const item = currentCase();
     refs.heading.textContent = state.loading ? "Loading test suite…" : item ? "Evaluate speech" : "No case selected";
-    refs.language.textContent = item ? item.language : "";
+    refs.language.textContent = item ? [item.language, providerLanguage(item), item.code_mixed === true ? "English code-mixed" : ""].filter(Boolean).join(" · ") : "";
     refs.caseId.hidden = !item;
     refs.caseId.textContent = item?.id ?? "";
     refs.text.textContent = item?.text ?? "Select a test case from the queue to begin.";
     refs.text.dir = "auto";
+    setSpeechLanguage(refs.text, item);
     refs.caseModelNote.hidden = item?.pro_only !== true;
     refs.caseModelNote.textContent = item?.pro_only === true ? "Pro-only prompt. Expressive instructions are sent to synthesis, not included in the spoken reference." : "";
     const spoken = typeof item?.reference === "string" && item.reference !== item.text ? item.reference : "";
     refs.caseReferencePanel.hidden = !spoken;
     refs.caseSpokenReference.textContent = spoken;
+    setSpeechLanguage(refs.caseSpokenReference, item);
     const affect = typeof item?.expected_affect === "string" ? item.expected_affect.trim() : "";
     refs.caseAffect.hidden = !affect;
     refs.caseAffect.textContent = affect ? "Expected affect (human review): " + affect : "";
     refs.targets.hidden = !item?.entities.length;
-    refs.targetList.replaceChildren(...(item?.entities ?? []).map((entity) => element("li", "", entity)));
+    refs.targetList.replaceChildren(...(item?.entities ?? []).map((entity) => setSpeechLanguage(element("li", "", entity), item)));
   }
 
   function renderControls() {
@@ -457,8 +485,11 @@
       : proOnly && !state.proAvailable ? "This case needs Pro beta; it is not enabled."
       : proOnly ? "This expressive case requires Pro."
       : !state.proAvailable ? "Pro beta is not enabled in this workspace."
-      : state.ttsModel === "pro" ? "Pro beta enabled in this workspace."
+       : state.ttsModel === "pro" ? (currentCase()?.pro_support_status === "candidate_unverified" ? "Pro is configured; this corpus candidate is not pre-verified." : "Pro beta enabled in this workspace.")
       : "Flash is the baseline model.";
+    if (state.mode === "live" && proOnly && state.proAvailable && currentCase()?.pro_support_status === "candidate_unverified") {
+      refs.modelNote.textContent = "Pro required; this corpus candidate is not pre-verified.";
+    }
     refs.run.disabled = state.loading || state.busy || !currentCase() || (state.mode === "live" && !liveModelAvailable());
     refs.runLabel.textContent = state.busy ? "Evaluating…" : "Run evaluation";
     refs.runIcon.textContent = state.busy ? "…" : "▶";
@@ -529,13 +560,16 @@
     refs.latency.textContent = data.latency_ms != null ? (data.latency_ms < 1000
       ? `${Math.round(data.latency_ms)} ms` : `${(data.latency_ms / 1000).toFixed(2)} s`) : "—";
     renderAudio(stored.source === "history" ? null : data.audio_url, data.mode, stored.source);
+    const language = runLanguage(data);
+    setSpeechLanguage(refs.resultReference, language);
+    setSpeechLanguage(refs.resultTranscript, language);
     renderDiff(data.reference, data.transcript);
     refs.entitySummary.textContent = data.entity_checks.length
       ? `${matched} matched · ${data.entity_checks.length - matched} missing` : "Not evaluated";
     refs.entityChecks.replaceChildren(...(data.entity_checks.length
       ? data.entity_checks.map((check) => {
           const li = element("li");
-          li.append(element("span", "", check.entity), element("span", check.matched ? "entity-pass" : "entity-fail", check.matched ? "✓ Matched" : "× Missing"));
+          li.append(setSpeechLanguage(element("span", "", check.entity), language), element("span", check.matched ? "entity-pass" : "entity-fail", check.matched ? "✓ Matched" : "× Missing"));
           return li;
         })
       : [element("li", "", "This case has no critical entities.")]));
@@ -630,10 +664,12 @@
     if (caseResponse.status === "fulfilled") {
       state.cases = caseResponse.value;
       const oldLanguage = refs.filter.value;
-      const languages = [...new Set(state.cases.map((item) => item.language))].sort((a, b) => a.localeCompare(b));
-      const all = element("option", "", "All languages");
+      const counts = new Map();
+      for (const item of state.cases) counts.set(item.language, (counts.get(item.language) ?? 0) + 1);
+      const languages = [...counts.keys()].sort((a, b) => a.localeCompare(b));
+      const all = element("option", "", "All languages (" + state.cases.length + ")");
       all.value = "";
-      const options = languages.map((language) => {const option = element("option", "", language); option.value = language; return option;});
+      const options = languages.map((language) => {const option = element("option", "", language + " (" + counts.get(language) + ")"); option.value = language; return option;});
       refs.filter.replaceChildren(all, ...options);
       refs.filter.value = languages.includes(oldLanguage) ? oldLanguage : "";
     } else {
@@ -697,6 +733,18 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  refs.caseList.addEventListener("keydown", (event) => {
+    if (state.busy || state.loading || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+    const buttons = [...refs.caseList.querySelectorAll("button")];
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0 || !buttons.length) return;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+      : Math.max(0, Math.min(buttons.length - 1, index + (event.key === "ArrowUp" ? -1 : 1)));
+    event.preventDefault();
+    state.queueFocus = buttons[next].dataset.caseId;
+    buttons.forEach((button, i) => { button.tabIndex = i === next ? 0 : -1; });
+    buttons[next].focus();
+  });
   refs.filter.addEventListener("change", () => { state.inspected = null; renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary(); });
   refs.search.addEventListener("input", () => { state.inspected = null; renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary(); });
   refs.retry.addEventListener("click", refresh);
@@ -735,6 +783,7 @@
     workspaceLoading = null;
     state.cases = [];
     state.selected = null;
+    state.queueFocus = null;
     state.mode = "fixture";
     state.ttsModel = "flash";
     state.liveAvailable = false;
@@ -874,12 +923,33 @@
     }
   }
 
+  function focusOverviewWorkflow() {
+    const version = routeVersion;
+    const section = $("how-it-works");
+    const heading = $("process-title");
+    const reveal = () => {
+      if (version !== routeVersion || product.landing.hidden) return;
+      heading.focus({ preventScroll: true });
+      // Compute the offset after showing the landing view, including its actual
+      // sticky header on mobile. No smooth-scroll race with the hash router.
+      const header = typeof document.querySelector === "function" ? document.querySelector(".header") : null;
+      if (header && typeof section.getBoundingClientRect === "function" &&
+          typeof header.getBoundingClientRect === "function" && typeof window.scrollTo === "function" &&
+          Number.isFinite(window.scrollY)) {
+        const top = Math.max(0, window.scrollY + section.getBoundingClientRect().top - header.getBoundingClientRect().height - 16);
+        window.scrollTo({ top, behavior: "auto" });
+      } else section.scrollIntoView({ block: "start", behavior: "auto" });
+    };
+    if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(reveal);
+    else reveal();
+  }
+
   async function route() {
     const version = ++routeVersion;
     const hash = location.hash || "#home";
     if (!["#signin", "#workspace"].includes(hash)) {
       showView("home");
-      if (hash === "#how-it-works") $("how-it-works").scrollIntoView({ block: "start" });
+      if (hash === "#how-it-works") focusOverviewWorkflow();
       return;
     }
     showView("signin");
@@ -1028,6 +1098,18 @@
   }
 
   initLandingSpecimen();
+  for (const link of [$("hero-how-link"), $("footer-how-link")]) {
+    link.addEventListener("click", (event) => {
+      if ((event.button != null && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      // Handle same-hash clicks explicitly; a hashchange alone cannot do so.
+      if (location.hash !== "#how-it-works") {
+        try { history.pushState(null, "", "#how-it-works"); }
+        catch { location.hash = "#how-it-works"; }
+      }
+      route();
+    });
+  }
   product.previewNotice.hidden = !isPreview;
   if (isPreview) product.heroOpen.firstChild.textContent = "Open fixture preview ";
   product.passwordToggle.addEventListener("click", () => {

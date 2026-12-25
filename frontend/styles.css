@@ -573,3 +573,67 @@ html {scroll-padding-top:110px; -webkit-text-size-adjust:100%}
 .landing .hero-specimen[data-stage="2"] .specimen-top {background:#f3f6f7;border-bottom-color:#cddbe0}
 .landing .hero-specimen[data-stage="2"] .specimen-title {color:#354e5b}
 .landing .specimen-viewport {box-shadow:inset 0 -1px 0 #e2e9e4,inset 0 -3px 0 #f4f7f4}
+
+/* Native Indic glyph fallbacks; no downloaded fonts or script-specific assets. */
+:root {
+  --speech-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "Nirmala UI",
+    "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Gujarati",
+    "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Odia", "Noto Sans Telugu",
+    "Noto Sans Kannada", "Noto Sans Malayalam", "Latha", "Mangal", "Vrinda", "Shruti",
+    "Raavi", "Kalinga", "Gautami", "Tunga", "Kartika", Arial, sans-serif;
+}
+.dashboard-grid .input-text,.dashboard-grid .case-preview,.dashboard-grid .transcript,
+.dashboard-grid .spoken-reference p,.dashboard-grid .compare-transcript,.dashboard-grid #compare-reference-text,
+.dashboard-grid .tokens li,.dashboard-grid .entity-checks li>span:first-child,
+.landing .specimen-stage .specimen-text {font-family:var(--speech-font);letter-spacing:normal;overflow-wrap:anywhere}
+.dashboard-grid .case-preview {line-height:1.62;max-width:100%}
+.dashboard-grid .case-label {min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.dashboard-grid .case-key {min-width:0;overflow-wrap:anywhere}
+.dashboard-grid .case-language {overflow-wrap:anywhere}
+.dashboard-grid .input-text,.dashboard-grid .transcript,.dashboard-grid .compare-transcript {line-height:1.75}
+.dashboard-grid .entity-checks li>span:first-child,.dashboard-grid .tokens li {line-height:1.65;min-width:0}
+.dashboard-grid .filter-row select {max-width:100%;min-width:0;text-overflow:ellipsis}
+.dashboard-grid .case-button:focus-visible {outline-offset:-3px}
+
+.landing-process {scroll-margin-top:16px}
+.landing-process h2:focus {outline:2px solid var(--focus);outline-offset:5px;border-radius:2px}
+
+/* Recognition is shown as one continuous illustrative signal, not nested cards.
+   No transport action or audio-derived data is fabricated. */
+.landing .recognition-visual {color:#874719;min-width:0;padding:1px 0 0}
+.landing .signal-heading {display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:12px;color:var(--ink-subtle)}
+.landing .signal-heading strong {color:var(--ink);font-weight:650}
+.landing .signal-heading span {font-size:11px}
+.landing .signal-trace {display:block;width:100%;height:43px;margin:3px 0;overflow:visible;color:#874719}
+.landing .signal-baseline {fill:none;stroke:#d7c8b6;stroke-width:1;vector-effect:non-scaling-stroke}
+.landing .signal-line {fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.landing .signal-recognition {display:flex;align-items:center;gap:8px;color:#874719;font-size:11px;font-weight:600;margin:1px 0 10px}
+.landing .signal-recognition span:first-child {font-size:16px;line-height:1}
+.landing .signal-transcript {border-top:1px solid #e2d3c4;padding-top:9px;display:grid;gap:2px;line-height:1.5}
+.landing .signal-transcript strong {font-size:13px;color:var(--ink);font-weight:650}
+.landing .signal-transcript>span {font-size:12px;color:var(--ink-subtle)}
+
+/* Pane-width-aware text layout: a bento panel is narrower than the viewport. */
+.dashboard-grid .evidence-panel,.dashboard-grid .compare-panel {container-type:inline-size;container-name:evidence-pane}
+@container evidence-pane (max-width: 549px) {
+  .comparison,.compare-grid {grid-template-columns:minmax(0,1fr)}
+  .comparison>div+div,.compare-column+.compare-column {border-left:0;border-top:1px solid var(--line)}
+  .comparison>div,.compare-column {padding:12px}
+}
+@supports not (container-type:inline-size) {
+  @media(min-width:1180px) and (max-width:1450px) {
+    .dashboard-grid .comparison,.dashboard-grid .compare-grid {grid-template-columns:minmax(0,1fr)}
+    .dashboard-grid .comparison>div+div,.dashboard-grid .compare-column+.compare-column {border-left:0;border-top:1px solid var(--line)}
+  }
+}
+@media(pointer:coarse) {
+  .landing .specimen-controls button,.landing .specimen-tabs a,.workspace-nav button,
+  .landing-footer-group a,.history-inspect,.primary-button,.secondary-button,
+  .dashboard-grid .filter-row select,.dashboard-grid .filter-row input,
+  .dashboard-grid .model-control select,.dashboard-grid .compare-selectors select,
+  .dashboard-grid .history-controls select,.nav-signout,.password-field button {min-height:44px}
+  .segmented label span {min-height:44px;display:grid;align-items:center}
+}
+@media(max-width:759px) {
+  .dashboard-grid .history-scroll,.queue-slot .case-list {overscroll-behavior:auto}
+}

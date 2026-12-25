@@ -30,12 +30,12 @@
     <p class="preview-notice" id="preview-notice" hidden>Offline fixture preview — no live model calls or account sign-in. <a href="#signin">Inspect the sign-in screen.</a></p>
     <section class="landing-hero">
       <div class="hero-copy">
-        <p class="product-kicker">Speech quality, built for Indian languages</p>
+        <p class="product-kicker">Speech quality for Indian languages and code-mixed prompts</p>
         <h1 id="landing-title">Find speech failures before they reach production.</h1>
         <p class="hero-description">SvaraTrace gives developers a reproducible way to test pronunciation, critical entities and transcription accuracy across synthesized speech.</p>
         <div class="hero-actions">
           <a href="#workspace" id="hero-open" class="primary-button">Open workbench <span aria-hidden="true">→</span></a>
-          <a href="#how-it-works" class="hero-link">See how it works <span aria-hidden="true">↓</span></a>
+          <a href="#how-it-works" id="hero-how-link" class="hero-link">See how it works <span aria-hidden="true">↓</span></a>
         </div>
         <p class="hero-footnote">Start with fixtures to test the evaluator. Live runs use your configured Sarvam credits; results are never simulated.</p>
       </div>
@@ -60,10 +60,14 @@
           <section class="specimen-stage" id="specimen-recognize" aria-labelledby="specimen-recognize-heading">
             <p class="specimen-stage-label">Speech to text · Saaras</p>
             <h3 id="specimen-recognize-heading">Turn speech back into text.</h3>
-            <div class="specimen-schematic" aria-label="Generated audio is sent to recognition and the returned transcript is stored">
-              <div class="schematic-step"><span class="schematic-symbol" aria-hidden="true">▶</span><div><strong>Generated audio</strong><span>Artifact from a completed live run</span></div></div>
-              <div class="schematic-connector"><span aria-hidden="true">↓</span><span>Recognize</span></div>
-              <div class="schematic-step schematic-output"><span class="schematic-symbol text-symbol" aria-hidden="true">Aa</span><div><strong>Observed transcript</strong><span>Text returned by recognition</span></div></div>
+            <div class="recognition-visual" aria-label="Illustrative signal-to-text schematic, not generated audio">
+              <div class="signal-heading"><strong>Audio signal</strong><span>Schematic</span></div>
+              <svg class="signal-trace" viewBox="0 0 320 48" aria-hidden="true" focusable="false">
+                <path class="signal-baseline" d="M0 24 H320"/>
+                <path class="signal-line" d="M0 24 H12 L19 20 L25 28 L33 24 H45 L50 14 L56 35 L63 9 L70 38 L76 22 L84 27 L93 24 H105 L110 19 L116 29 L123 17 L130 32 L137 24 H148 L155 13 L162 34 L170 8 L177 40 L184 19 L191 30 L198 24 H210 L217 16 L224 31 L230 23 H244 L251 19 L257 28 L264 24 H280 L286 20 L293 27 L301 24 H320"/>
+              </svg>
+              <div class="signal-recognition"><span aria-hidden="true">↓</span><span>Saaras recognition</span></div>
+              <div class="signal-transcript"><strong>Observed transcript</strong><span>Returned text appears here after a completed live run.</span></div>
             </div>
             <p class="specimen-stage-note">No audio, transcript or recognition score is simulated in this illustration.</p>
           </section>
@@ -89,9 +93,9 @@
     </section>
 
     <section class="landing-process" id="how-it-works" aria-labelledby="process-title">
-      <div class="landing-section-heading"><h2 id="process-title">From a test case to reproducible evidence</h2><p>Three steps. No invented scores.</p></div>
+      <div class="landing-section-heading"><h2 id="process-title" tabindex="-1">From a test case to reproducible evidence</h2><p>Three steps. No invented scores.</p></div>
       <ol class="process-list">
-        <li><span class="process-index">01</span><div><h3>Choose a case</h3><p>Select curated prompts, language mixes and critical entities that matter to a real application.</p></div></li>
+        <li><span class="process-index">01</span><div><h3>Choose a case</h3><p>Choose curated Indian-language and English code-mixed prompts, with critical entities that matter to a real application.</p></div></li>
         <li><span class="process-index">02</span><div><h3>Run the evaluation</h3><p>Use the offline fixture mode without API credits, or a configured live integration for genuine audio and transcripts.</p></div></li>
         <li><span class="process-index">03</span><div><h3>Review and share</h3><p>Inspect generated audio, word error rate and entity checks. Export the evidence to reproduce a reported issue.</p></div></li>
       </ol>
@@ -105,12 +109,12 @@
         <nav class="landing-footer-group" aria-label="Product links">
           <h2>Product</h2>
           <a href="#landing">Overview</a>
-          <a href="#how-it-works">How it works</a>
+          <a href="#how-it-works" id="footer-how-link">How it works</a>
           <a href="#workspace">Open workspace <span aria-hidden="true">→</span></a>
         </nav>
         <nav class="landing-footer-group" aria-label="Developer resources">
           <h2>Developers</h2>
-          <a href="https://github.com/Hemakrishna7406/SvaraTrace/blob/083a54782fe1181bd1ddeb4ce5ed5255b870ef64/docs/evidence.md" target="_blank" rel="noopener noreferrer">Benchmark guide <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/Hemakrishna7406/SvaraTrace/blob/e57b5978a7fa1057d9784f8b731411018777561c/docs/evidence.md" target="_blank" rel="noopener noreferrer">Benchmark guide <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/Hemakrishna7406/SvaraTrace" target="_blank" rel="noopener noreferrer">Source repository <span aria-hidden="true">↗</span></a>
         </nav>
       </div>
@@ -163,13 +167,14 @@
           <span class="count" id="queue-count">—</span>
         </div>
         <div class="filter-row">
-          <label for="language-filter" class="sr-only">Filter by language</label>
+          <label for="language-filter" class="sr-only">Filter by language category</label>
           <select id="language-filter" disabled><option value="">All languages</option></select>
           <label for="case-search" class="sr-only">Search test cases</label>
           <input id="case-search" type="search" placeholder="Search cases" autocomplete="off" disabled>
         </div>
         <p class="queue-status" id="queue-status" aria-live="polite">Loading test cases…</p>
-        <ul id="case-list" class="case-list" aria-label="Available test cases"></ul>
+        <p class="sr-only" id="queue-keyboard-help">Use Up and Down arrows to move between cases, Home and End to jump, and Enter or Space to select. Tab leaves the case list.</p>
+        <ul id="case-list" class="case-list" aria-label="Available test cases" aria-describedby="queue-keyboard-help"></ul>
         <button id="retry-cases" class="text-button" type="button" hidden>Retry loading cases ↗</button>
       </aside></div>
 
