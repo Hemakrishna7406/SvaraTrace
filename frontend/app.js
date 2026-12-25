@@ -81,7 +81,9 @@
       return data;
     } catch (err) {
       if (controller.signal.aborted) {
-        throw new Error("The server did not respond in time. Check its status before retrying.");
+        const timeout = new Error("The server did not respond in time. Check its status before retrying.");
+        timeout.timedOut = true;
+        throw timeout;
       }
       if (err instanceof TypeError) throw new Error("Could not reach the workbench. Check that the server is running.");
       throw err;
@@ -411,14 +413,16 @@
       const data = await api("/api/runs", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({case_id: item.id, mode, ...(mode === "live" ? {tts_model: model} : {})}),
-      }, 120000);
+      }, mode === "live" ? 240000 : 15000);
       if (version !== workspaceVersion) return;
       const validated = validateRun(data, item.id, mode, model);
       state.runs.set(runKey(item.id, mode, model), {data: validated, timestamp: new Date().toISOString()});
     } catch (err) {
       if (version !== workspaceVersion) return;
       if (session.required && err.status === 401) { expireSession(); return; }
-      state.runError = err.message || "Evaluation failed. No new result was recorded.";
+      state.runError = mode === "live" && err.timedOut
+        ? "The live run timed out in this workbench. The provider may still complete the request and consume credits; check the server before retrying."
+        : err.message || "Evaluation failed. No new result was recorded.";
     } finally {
       if (version === workspaceVersion) {
         state.busy = false;
