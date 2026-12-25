@@ -36,3 +36,7 @@ Additional public design references, used as principles rather than copied compo
 - [Designeer curated section references](https://designeer.org/best/website-section-inspiration): restrained navigation, landing rhythm and footer hierarchy.
 
 Static checks evaluate key foreground/background and control contrast pairs in both themes; controlled behavior checks cover appearance persistence, unavailable storage, routing, authentication, corpus navigation and evidence states. These are not a full visual or assistive-technology audit.
+
+### Recognition specimen refinement
+
+The overview's Recognize stage uses one static signal lane, with a restrained amplitude-envelope illustration and quiet output hierarchy. The signal is schematic, not audio or measured data; the transcript is explicitly unavailable until a real run. BoardUI semantic surface/type guidance and [Framer waveform references](https://www.framer.com/marketplace/components/waveform-audio/) inform the alignment and restraint; the SVG is original, noninteractive, and uses the existing light/dark stage tokens. No other stage, workspace layout, API or dependency is changed.

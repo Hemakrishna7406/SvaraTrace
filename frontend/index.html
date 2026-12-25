@@ -77,14 +77,19 @@
           <section class="specimen-stage" id="specimen-recognize" aria-labelledby="specimen-recognize-heading">
             <p class="specimen-stage-label">Speech to text · Saaras</p>
             <h3 id="specimen-recognize-heading">Turn speech back into text.</h3>
-            <div class="recognition-visual" aria-label="Illustrative signal-to-text schematic, not generated audio">
-              <div class="signal-heading"><strong>Audio signal</strong><span>Schematic</span></div>
-              <svg class="signal-trace" viewBox="0 0 320 48" aria-hidden="true" focusable="false">
-                <path class="signal-baseline" d="M0 24 H320"/>
-                <path class="signal-line" d="M0 24 H12 L19 20 L25 28 L33 24 H45 L50 14 L56 35 L63 9 L70 38 L76 22 L84 27 L93 24 H105 L110 19 L116 29 L123 17 L130 32 L137 24 H148 L155 13 L162 34 L170 8 L177 40 L184 19 L191 30 L198 24 H210 L217 16 L224 31 L230 23 H244 L251 19 L257 28 L264 24 H280 L286 20 L293 27 L301 24 H320"/>
-              </svg>
-              <div class="signal-recognition"><span aria-hidden="true">↓</span><span>Saaras recognition</span></div>
-              <div class="signal-transcript"><strong>Observed transcript</strong><span>Returned text appears here after a completed live run.</span></div>
+            <div class="recognition-visual" role="group" aria-label="Illustrative speech recognition flow">
+              <div class="signal-heading"><strong>Audio signal</strong><span>Schematic · not recorded</span></div>
+              <div class="signal-field">
+                <svg class="signal-trace" viewBox="0 0 362 64" aria-hidden="true" focusable="false">
+                  <path class="signal-guides" d="M10 12H352M10 32H352M10 52H352"/>
+                  <path class="signal-line" d="M10 31v2 M16 30.5v3 M22 30v4 M28 28.5v7 M34 26.5v11 M40 23v18 M46 19v26 M52 23v18 M58 27.5v9 M64 24.5v15 M70 20v24 M76 16.5v31 M82 22v20 M88 26.5v11 M94 29v6 M100 30.5v3 M106 31v2 M112 31v2 M118 30v4 M124 28v8 M130 25.5v13 M136 21v22 M142 15v34 M148 18.5v27 M154 24.5v15 M160 27.5v9 M166 25.5v13 M172 20v24 M178 16v32 M184 23.5v17 M190 27v10 M196 29v6 M202 30.5v3 M208 31v2 M214 30.5v3 M220 29v6 M226 27.5v9 M232 23v18 M238 18v28 M244 14v36 M250 20v24 M256 25v14 M262 23v18 M268 18.5v27 M274 21.5v21 M280 27v10 M286 29v6 M292 30.5v3 M298 31v2 M304 31v2 M310 30.5v3 M316 30v4 M322 28v8 M328 26v12 M334 28v8 M340 30v4 M346 30.5v3 M352 31v2"/>
+                </svg>
+                <div class="signal-lane" aria-hidden="true"><span>Speech input</span><span>Saaras recognition <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M8 3v9m-4-4 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+              </div>
+              <div class="signal-transcript">
+                <svg class="signal-text-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div><strong>Transcript output</strong><span>Available after a completed live run.</span></div>
+              </div>
             </div>
             <p class="specimen-stage-note">No audio, transcript or recognition score is simulated in this illustration.</p>
           </section>
