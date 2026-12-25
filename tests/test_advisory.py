@@ -70,7 +70,7 @@ class TestAdvisoryApi(unittest.TestCase):
             "SVARATRACE_COOKIE_SECURE":"false","SVARATRACE_PUBLIC_ORIGIN":"",
             "SVARATRACE_LIVE_ENABLED":"true","SVARATRACE_PRO_ENABLED":"false",
             "SVARATRACE_ANALYSIS_ENABLED":"true","SVARATRACE_MAX_ANALYSIS_RUNS":"1",
-            "SVARATRACE_TRANSLATION_ENABLED":"false","SVARATRACE_PRISM_ENABLED":"false",
+            "SVARATRACE_TRANSLATION_ENABLED":"false","SVARATRACE_PRISM_ENABLED":"false","SVARATRACE_DICTATE_ENABLED":"false",
             "SVARATRACE_MAX_TRANSLATION_RUNS":"1","SVARATRACE_MAX_PRISM_RUNS":"1",
             "SARVAM_API_KEY":"test-api-key","SVARATRACE_MAX_LIVE_RUNS":"5"})
         self.env.start();self.addCleanup(self.env.stop)

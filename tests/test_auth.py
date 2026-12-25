@@ -11,7 +11,7 @@ class TestWorkspaceAuth(unittest.TestCase):
     def setUp(self):
         self.env = patch.dict(os.environ, {
             "SVARATRACE_PASSWORD": "fixture-test-password",
-            "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_ANALYSIS_ENABLED": "false", "SVARATRACE_TRANSLATION_ENABLED": "false", "SVARATRACE_PRISM_ENABLED": "false",
+            "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_ANALYSIS_ENABLED": "false", "SVARATRACE_TRANSLATION_ENABLED": "false", "SVARATRACE_PRISM_ENABLED": "false", "SVARATRACE_DICTATE_ENABLED": "false", "SVARATRACE_DOCUMENT_ENABLED": "false", "SVARATRACE_VOICE_AGENT_IMPORT_ENABLED": "false",
             "SVARATRACE_COOKIE_SECURE": "true",
             "SVARATRACE_PUBLIC_ORIGIN": "",
             "SVARATRACE_LIVE_ENABLED": "false",
@@ -76,9 +76,9 @@ class TestWorkspaceAuth(unittest.TestCase):
         self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01"}).status_code, 401)
 
     def test_live_requires_configured_auth(self):
-        with patch.dict(os.environ, {"SVARATRACE_PASSWORD": "", "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_ANALYSIS_ENABLED": "false", "SVARATRACE_TRANSLATION_ENABLED": "false", "SVARATRACE_PRISM_ENABLED": "false", "SVARATRACE_LIVE_ENABLED": "true", "SARVAM_API_KEY": "test"}):
+        with patch.dict(os.environ, {"SVARATRACE_PASSWORD": "", "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_ANALYSIS_ENABLED": "false", "SVARATRACE_TRANSLATION_ENABLED": "false", "SVARATRACE_PRISM_ENABLED": "false", "SVARATRACE_DICTATE_ENABLED": "false", "SVARATRACE_DOCUMENT_ENABLED": "false", "SVARATRACE_VOICE_AGENT_IMPORT_ENABLED": "false", "SVARATRACE_LIVE_ENABLED": "true", "SARVAM_API_KEY": "test"}):
             self.assertEqual(self.client.get("/api/auth/session").json(), {"authenticated": True, "required": False})
-            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False, "pro_available": False, "analysis_available": False, "translation_available": False, "prism_available": False})
+            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False, "pro_available": False, "analysis_available": False, "translation_available": False, "prism_available": False, "dictate_available": False, "document_available": False, "voice_agents_available": False})
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode": "live"}).status_code, 503)
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01"}).status_code, 200)
 

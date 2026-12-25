@@ -845,3 +845,8 @@ select option {background:var(--surface);color:var(--ink)}
 .advisory-result h4, .advisory-result h5 { margin: .6rem 0 .35rem; }
 .advisory-result p { margin: .3rem 0; }
 .advisory-difference { border-top: 1px solid var(--border, currentColor); margin-top: .6rem; padding-top: .5rem; }
+
+.suite-panel { grid-column: 1 / -1; }
+.suite-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.suite-grid .evidence-section { min-width: 0; }
+@media (max-width: 760px) { .suite-grid { grid-template-columns: minmax(0, 1fr); } }

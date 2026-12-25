@@ -13,7 +13,8 @@ SvaraTrace turns curated text-to-speech cases into inspectable, reproducible evi
 - Word error rate (WER), deterministic critical-entity checks, transcript differences, playable transient live audio, and case-level evidence/report export.
 - Side-by-side inspection of completed Flash/Pro runs and a local, bounded SQLite evidence history. History stores curated text, transcripts, timestamps and evaluation metadata — not raw audio, provider request IDs or warning bodies.
 - An offline fixture benchmark and configurable live-history lexical comparison gate.
-- Optional saved-live-evidence advisory actions: Sarvam 105B lexical triage, Sarvam Translate native-script English review, and Sarvam Prism typed semantic review. All are explicit opt-in, separate provider calls and never change deterministic metrics.
+- Optional saved-live-evidence advisory actions: Sarvam 105B lexical triage, Sarvam Translate native-script English review, Sarvam Prism typed semantic review, and Dictate same-audio raw/finished lexical review. All are explicit opt-in, separate provider calls and never change original deterministic metrics.
+- Optional synthetic Document AI field extraction and read-only import of an existing configured synthetic Voice Agents test run. These are separate product suites, not fabricated speech results.
 
 **Evidence limits:** This corpus is synthetic, with native-speaker review and per-language live validation pending. The public Flash/Saaras REST language intersection does **not** establish Pro preview support, voice compatibility, or model quality for every language. Pro candidates must be tested individually after access is granted. Tagged expression cases require human listening; emotion/naturalness is not measured by WER. TTS→ASR discrepancies can originate in either model or script/number formatting; listen before attributing a failure to TTS. There are no generalized quality, cost, performance or production-release claims.
 
@@ -110,6 +111,12 @@ SVARATRACE_MAX_PRISM_RUNS=10
 Enable only the desired flags, restart the server, sign in, select/inspect a saved live run and click the desired action in **Transcript, audio & checks**. Each 105B or Prism click attempts one provider request; native-script translation attempts up to two. The separate per-process budgets count attempts, including failed provider calls; there are no retries or automatic requests. English translation is not needed; code-mixed translation is intentionally unsupported here and makes no provider requests. Advisory results remain in the current browser workspace session, not saved history.
 
 These models work from the stored reference/transcript and deterministic lexical evidence only, not audio. Their suggestions, translations and typed decisions are advisory, not accuracy measurements, emotion scores or release judgments. See [Transcript advisories](docs/advisories.md) for the provider contract and validation steps.
+
+## Optional product suites
+
+Dictate requires actual current-run audio still in the transient server cache and a saved live transcript; history-only evidence cannot be used. Enable `SVARATRACE_DICTATE_ENABLED=true` and use its explicit button in the inspected live run. Raw and finished text are scored separately against the same reference, without leaking the reference to Dictate.
+
+For the synthetic invoice Document AI suite, enable `SVARATRACE_DOCUMENT_ENABLED=true`; submit the curated synthetic PDF from **Additional product suites** and check its job status manually. No arbitrary uploads or external job IDs are accepted. For Voice Agents, configure a separate server-side key and exact IDs of an existing **synthetic** test run with `SVARATRACE_VOICE_AGENT_IMPORT_ENABLED=true` and `SVARATRACE_VOICE_AGENT_SYNTHETIC_ONLY=true`. The workspace imports that run read-only, never creates an agent or starts a call. See [Product suite configuration](docs/product-suites.md) for the precise local settings, limits and safeguards.
 
 ## Validate and reproduce
 

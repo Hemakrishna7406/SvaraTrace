@@ -6,6 +6,8 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Path, Request, Response
 
+from .artifacts import audio_for_run
+from .dictate import DictateError, evaluate_dictate, validate_wav
 from .auth import auth_required, require_workspace, verify_origin
 from .cases import CASE_BY_ID
 from .evaluation import evaluate
@@ -18,9 +20,9 @@ router = APIRouter(prefix="/api/runs")
 _lock = Lock()
 _attempts = {}
 _FLAGS = {"analysis": "SVARATRACE_ANALYSIS_ENABLED", "translation": "SVARATRACE_TRANSLATION_ENABLED",
-          "prism": "SVARATRACE_PRISM_ENABLED"}
+          "prism": "SVARATRACE_PRISM_ENABLED", "dictate": "SVARATRACE_DICTATE_ENABLED"}
 _LIMITS = {"analysis": "SVARATRACE_MAX_ANALYSIS_RUNS", "translation": "SVARATRACE_MAX_TRANSLATION_RUNS",
-           "prism": "SVARATRACE_MAX_PRISM_RUNS"}
+           "prism": "SVARATRACE_MAX_PRISM_RUNS", "dictate": "SVARATRACE_MAX_DICTATE_RUNS"}
 
 
 def action_available(action: str) -> bool:
@@ -55,7 +57,7 @@ def prepare_evidence(row: dict, run_id: str, api_key: str) -> dict:
 
 
 @router.post("/{run_id}/advisory/{action}")
-def advisory(request: Request, response: Response, action: Literal["analysis", "translation", "prism"],
+def advisory(request: Request, response: Response, action: Literal["analysis", "translation", "prism", "dictate"],
              run_id: str = Path(pattern=r"^[0-9a-f]{32}$")):
     verify_origin(request)
     if not auth_required():
@@ -72,6 +74,15 @@ def advisory(request: Request, response: Response, action: Literal["analysis", "
         raise HTTPException(404, "Saved live evidence was not found.")
     api_key = os.environ["SARVAM_API_KEY"].strip()
     evidence = prepare_evidence(row, run_id, api_key)
+    audio = None
+    if action == "dictate":
+        audio = audio_for_run(run_id)
+        if audio is None:
+            raise HTTPException(404, "Current-run audio is unavailable or expired; saved history does not retain audio.")
+        try:
+            validate_wav(audio)
+        except DictateError as exc:
+            raise HTTPException(422, str(exc)) from None
     # English translation and code-mixed unsupported states make no provider
     # calls and do not consume the translation action budget.
     needs_provider = action != "translation" or (not evidence["code_mixed"] and evidence["language_code"] != "en-IN")
@@ -81,9 +92,20 @@ def advisory(request: Request, response: Response, action: Literal["analysis", "
                 raise HTTPException(429, "Process-local advisory attempt limit reached.")
             _attempts[action] = _attempts.get(action, 0) + 1
     try:
-        adapter = {"analysis": analyze_evidence, "translation": translate_evidence, "prism": evaluate_prism}[action]
-        result = adapter(evidence, api_key)
-    except (TriageError, AdapterError) as exc:
+        if action == "dictate":
+            # Only language/mode and exact current audio go to Dictate, not the
+            # expected reference or critical entities. Compute both scores locally.
+            result = evaluate_dictate(audio, {"language_code": evidence["language_code"],
+                                              "code_mixed": evidence["code_mixed"]}, api_key)
+            entities = tuple(item["entity"] for item in evidence["entity_checks"])
+            raw_wer, raw_checks = evaluate(evidence["reference"], result["transcript"], entities)
+            finished_wer, finished_checks = evaluate(evidence["reference"], result["text"], entities)
+            result["raw_score"] = {"wer": raw_wer, "entity_checks": raw_checks}
+            result["finished_score"] = {"wer": finished_wer, "entity_checks": finished_checks}
+        else:
+            adapter = {"analysis": analyze_evidence, "translation": translate_evidence, "prism": evaluate_prism}[action]
+            result = adapter(evidence, api_key)
+    except (TriageError, AdapterError, DictateError) as exc:
         raise HTTPException(502, str(exc)) from None
     # Local run ID only; advisory does not mutate stored evidence or the release gate.
     return {"run_id": run_id, "action": action, "advisory": True, "result": result}
