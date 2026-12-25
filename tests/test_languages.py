@@ -1,5 +1,6 @@
 import base64
 from collections import Counter
+from contextlib import closing
 import io
 import json
 import os
@@ -120,9 +121,13 @@ class TestLanguageCorpus(unittest.TestCase):
             path=Path(tmp)/"history.sqlite3"
             case=CASE_BY_ID["mix-ta-01"]
             legacy={"case_id":case.id,"mode":"fixture","reference":case.reference,"transcript":case.reference}
-            with sqlite3.connect(path) as conn:
+            # sqlite3's transaction context commits but does not close its handle.
+            # Windows cannot remove the temporary DB while that handle is open.
+            with closing(sqlite3.connect(path)) as conn, conn:
                 conn.execute("CREATE TABLE evidence (run_id TEXT PRIMARY KEY,created_at TEXT,mode TEXT,payload TEXT)")
                 conn.execute("INSERT INTO evidence VALUES (?,?,?,?)",("legacy","2026-12-25T08:00:00Z","fixture",json.dumps(legacy)))
+            with self.assertRaises(sqlite3.ProgrammingError):
+                conn.execute("SELECT 1")
             result=read_runs(include_live=False,path=path)[0]
             self.assertEqual(result["reference"],case.reference)
             self.assertEqual(result["language_code"],"ta-IN")
