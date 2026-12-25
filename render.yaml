@@ -1,0 +1,46 @@
+# Public, no-cost fixture-only demo. Do not add provider credentials.
+services:
+  - type: web
+    runtime: python
+    name: svaratrace-fixture-demo
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements.txt
+    startCommand: >-
+      env -u SARVAM_API_KEY -u SARVAM_VOICE_AGENTS_API_KEY
+      -u SVARATRACE_PASSWORD -u SVARATRACE_PASSWORD_HASH
+      SVARATRACE_LIVE_ENABLED=false SVARATRACE_PRO_ENABLED=false
+      SVARATRACE_ANALYSIS_ENABLED=false SVARATRACE_TRANSLATION_ENABLED=false
+      SVARATRACE_PRISM_ENABLED=false SVARATRACE_DICTATE_ENABLED=false
+      SVARATRACE_DOCUMENT_ENABLED=false SVARATRACE_VOICE_AGENT_IMPORT_ENABLED=false
+      SVARATRACE_VOICE_AGENT_SYNTHETIC_ONLY=false
+      SVARATRACE_MAX_LIVE_RUNS=0 SVARATRACE_MAX_ANALYSIS_RUNS=0
+      SVARATRACE_MAX_TRANSLATION_RUNS=0 SVARATRACE_MAX_PRISM_RUNS=0
+      SVARATRACE_MAX_DICTATE_RUNS=0 SVARATRACE_MAX_DOCUMENT_RUNS=0
+      SVARATRACE_MAX_DOCUMENT_POLLS=0 SVARATRACE_MAX_VOICE_AGENT_IMPORTS=0
+      SVARATRACE_COOKIE_SECURE=true
+      SVARATRACE_HISTORY_PATH=/tmp/svaratrace-fixture-demo.sqlite3
+      SVARATRACE_PUBLIC_ORIGIN="${RENDER_EXTERNAL_URL:?Render public URL required}"
+      uvicorn backend.main:app --host 0.0.0.0 --port "$PORT" --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: SVARATRACE_LIVE_ENABLED
+        value: "false"
+      - key: SVARATRACE_PRO_ENABLED
+        value: "false"
+      - key: SVARATRACE_ANALYSIS_ENABLED
+        value: "false"
+      - key: SVARATRACE_TRANSLATION_ENABLED
+        value: "false"
+      - key: SVARATRACE_PRISM_ENABLED
+        value: "false"
+      - key: SVARATRACE_DICTATE_ENABLED
+        value: "false"
+      - key: SVARATRACE_DOCUMENT_ENABLED
+        value: "false"
+      - key: SVARATRACE_VOICE_AGENT_IMPORT_ENABLED
+        value: "false"
+      - key: SVARATRACE_VOICE_AGENT_SYNTHETIC_ONLY
+        value: "false"
