@@ -1063,6 +1063,37 @@
     }
   }
 
+  function initThemePreference() {
+    const root = document.documentElement;
+    const toggle = $("theme-toggle");
+    if (!root || !toggle) return;
+    const key = "svaratrace-theme";
+    let theme = root.dataset.theme === "dark" ? "dark" : "light";
+    // The prepaint script normally applied this already. Read again as a safe
+    // fallback if inline initialization was unavailable.
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved === "light" || saved === "dark") theme = saved;
+    } catch (_) { /* Appearance is usable without storage. */ }
+    function apply(next, persist = false) {
+      theme = next === "dark" ? "dark" : "light";
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+      const dark = theme === "dark";
+      toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+      toggle.title = dark ? "Switch to light theme" : "Switch to dark theme";
+      if (persist) {
+        try { window.localStorage.setItem(key, theme); }
+        catch (_) { /* Change remains visible for this page. */ }
+      }
+    }
+    toggle.addEventListener("click", () => apply(theme === "dark" ? "light" : "dark", true));
+    window.addEventListener("storage", (event) => {
+      if (event.key === key) apply(event.newValue === "dark" ? "dark" : "light");
+    });
+    apply(theme);
+  }
+
   // Progressive enhancement for the landing specimen. Without JavaScript the
   // three semantic stages and native fragment links remain readable in the
   // horizontally scrollable region. No API calls are attached to these controls.
@@ -1120,6 +1151,7 @@
     paint(0);
   }
 
+  initThemePreference();
   initLandingSpecimen();
   for (const link of [$("hero-how-link"), $("footer-how-link")]) {
     link.addEventListener("click", (event) => {
