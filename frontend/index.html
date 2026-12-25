@@ -334,21 +334,50 @@
       </div>
       </section>
       <section class="history-panel suite-panel" id="product-suites" aria-labelledby="suites-heading">
-        <div class="history-heading"><div><p class="overline">Optional product tests</p><h2 id="suites-heading" tabindex="-1">Additional product suites</h2><p>Separate synthetic Document AI job and read-only Voice Agents test evidence. No automatic requests.</p></div></div>
+        <div class="history-heading suite-heading">
+          <div><p class="overline">Optional product tests</p><h2 id="suites-heading" tabindex="-1">Additional product suites</h2><p>Inspect separate, synthetic product workflows. Nothing runs automatically.</p></div>
+          <button type="button" class="secondary-button" id="suite-refresh" disabled>Refresh configuration</button>
+        </div>
+        <p class="suite-catalog-status fine-print" id="suite-catalog-status" role="status">Checking suite configuration…</p>
         <div class="suite-grid">
-          <section class="evidence-section" aria-labelledby="document-suite-heading">
-            <div class="section-heading"><h3 id="document-suite-heading">Document AI · Synthetic invoice</h3><span class="section-note" id="document-config"></span></div>
-            <p id="document-case" class="fine-print">A curated synthetic document; no uploaded personal files.</p>
-            <div class="advisory-actions"><button type="button" id="document-submit" class="secondary-button" disabled>Submit synthetic document</button><button type="button" id="document-status" class="secondary-button" disabled>Check job status</button></div>
-            <p id="document-message" role="status" class="fine-print">Status is checked explicitly.</p>
-            <div id="document-result" class="advisory-result" hidden></div>
+          <section class="suite-workflow" aria-labelledby="document-suite-heading">
+            <div class="suite-overview">
+              <div class="suite-title"><h3 id="document-suite-heading">Document AI</h3><span class="suite-status" id="document-config" data-state="idle">Checking</span></div>
+              <p class="suite-subtitle">Extract a synthetic invoice</p>
+              <p id="document-case" class="fine-print">A single fictional invoice; no personal files or upload.</p>
+              <dl id="document-expected" class="suite-expected" hidden aria-label="Expected synthetic invoice fields"></dl>
+            </div>
+            <div class="suite-operation">
+              <p class="suite-label">Job workflow</p>
+              <ol class="suite-steps" aria-label="Document job progress">
+                <li id="document-step-submit" data-step="current">Submit</li>
+                <li id="document-step-status">Check status</li>
+                <li id="document-step-results">Compare fields</li>
+              </ol>
+              <p id="document-cost" class="fine-print">Submitting the invoice may spend credits. Status checks do not create a new job.</p>
+              <div class="suite-actions"><button type="button" id="document-submit" class="primary-button" disabled>Submit synthetic invoice</button><button type="button" id="document-status" class="primary-button" disabled hidden>Check job status</button></div>
+              <p id="document-message" role="status" class="suite-message fine-print">Waiting for configuration.</p>
+            </div>
+            <div id="document-result" class="suite-result" hidden></div>
           </section>
-          <section class="evidence-section" aria-labelledby="voice-suite-heading">
-            <div class="section-heading"><h3 id="voice-suite-heading">Voice Agents · Synthetic test import</h3><span class="section-note" id="voice-config"></span></div>
-            <p id="voice-case" class="fine-print">Import an existing configured synthetic test run only. No new agent or call is created.</p>
-            <div class="advisory-actions"><button type="button" id="voice-import" class="secondary-button" disabled>Import test evidence</button></div>
-            <p id="voice-message" role="status" class="fine-print"></p>
-            <div id="voice-result" class="advisory-result" hidden></div>
+          <section class="suite-workflow" aria-labelledby="voice-suite-heading">
+            <div class="suite-overview">
+              <div class="suite-title"><h3 id="voice-suite-heading">Voice Agents</h3><span class="suite-status" id="voice-config" data-state="idle">Checking</span></div>
+              <p class="suite-subtitle">Import simulated test evidence</p>
+              <p id="voice-case" class="fine-print">Read one existing, operator-approved synthetic test at its committed app version.</p>
+              <dl class="suite-expected" aria-label="Import scope"><div><dt>Scope</dt><dd>One existing test case</dd></div><div><dt>Access</dt><dd>Read-only</dd></div></dl>
+            </div>
+            <div class="suite-operation">
+              <p class="suite-label">Evidence import</p>
+              <ol class="suite-steps" aria-label="Voice import progress">
+                <li id="voice-step-import" data-step="current">Read run</li>
+                <li id="voice-step-results">Inspect evidence</li>
+              </ol>
+              <p class="fine-print">No agent, test run, phone call or external action is started. Configure the existing synthetic run on the server.</p>
+              <div class="suite-actions"><button type="button" id="voice-import" class="primary-button" disabled>Import test evidence</button></div>
+              <p id="voice-message" role="status" class="suite-message fine-print">Waiting for configuration.</p>
+            </div>
+            <div id="voice-result" class="suite-result" hidden></div>
           </section>
         </div>
       </section>
