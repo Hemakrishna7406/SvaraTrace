@@ -347,3 +347,23 @@ html {scroll-padding-top:110px; -webkit-text-size-adjust:100%}
 .hero-specimen {box-shadow:0 13px 32px #18252d0b, inset 0 1px 0 #fff}
 .specimen-top {box-shadow:inset 0 1px 0 #fff}
 @media(max-width:750px) {html {scroll-padding-top:142px}}
+
+/* Product craft: use the existing restrained palette and a functional schematic. */
+.hero-copy h1 {max-width:18ch; line-height:1.1}
+.specimen-top {padding:18px 22px}
+.specimen-top > span:first-child {font-size:15px; letter-spacing:-.01em}
+.specimen-label {font-size:12px; letter-spacing:.01em}
+.specimen-steps {padding:4px 22px 6px}
+.specimen-steps li {position:relative; grid-template-columns:30px minmax(0,1fr); gap:13px; padding:14px 0}
+.specimen-steps li+li {border-top:0}
+.specimen-steps li:not(:last-child)::after {content:""; position:absolute; left:14px; width:1px; top:42px; height:calc(100% - 28px); background:#c4d6cd; pointer-events:none}
+.specimen-steps li>span {display:grid; place-items:center; width:29px; height:28px; border:1px solid #c2d3ca; border-radius:3px; background:#f6faf7; color:var(--teal-dark); font-variant-numeric:tabular-nums; position:relative; z-index:1}
+.specimen-steps strong {font-size:14px}
+.specimen-steps p {font-size:12px}
+.primary-button:not(:disabled) {box-shadow:inset 0 1px 0 #ffffff20,0 1px 2px #0b464228}
+.primary-button:active:not(:disabled) {box-shadow:inset 0 1px 2px #00000025}
+.secondary-button:active:not(:disabled) {background:var(--teal-pale)}
+.footer-nav {display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center}
+.footer-nav a {color:var(--teal-dark); font-size:12px; font-weight:600; text-decoration:none; padding:6px 0}
+.footer-nav a:hover {text-decoration:underline; text-underline-offset:3px}
+@media(max-width:430px) {.specimen-top,.specimen-steps {padding-inline:16px}.footer-nav {order:2;flex-basis:100%}}
