@@ -31,7 +31,7 @@ The paired transcripts were identical for these 11 cases. English number-word an
 
 **Voice Agents:** a separate real read-only import completed for one pre-existing synthetic simulated test at committed app version 2; the provider judge reported 1/1 completed and 1/1 passed. SvaraTrace did not launch a simulation, real telephone call or external tool action during import; the imported test contained synthetic data only. This is a provider AI judge verdict, not an independent SvaraTrace accuracy score.
 
-The remaining optional product adapters are implemented and mock-tested, **not yet live-verified**. See [verified benchmark evidence, limitations and demonstration checklist](docs/hackathon-evidence.md).
+The remaining optional product adapters are implemented and mock-tested, **not yet live-verified**. See [verified benchmark evidence and limitations](docs/hackathon-evidence.md).
 
 **Evidence limits:** Cases use synthetic prompts; native-speaker and expression listening review remain pending. The 11-language sample is evidence that these particular requests completed, not proof of all 84 cases, all speakers, code-mixes or general Pro eligibility. One observation per language and model is too small for general accuracy or speed claims, and does not satisfy the broader live regression gate. Emotion/naturalness is not measured by WER. TTS→ASR discrepancies can originate in either model or script/number formatting; listen before attributing a failure to TTS. No production-release claim is made.
 
@@ -155,7 +155,9 @@ Windows, without activating the environment:
 
 The default benchmark runs all **84 synthetic fixtures** without contacting Sarvam. It is a scorer smoke test, not model validation. `--compare-live` reads only saved local live evidence without making API calls. It compares latest compatible Flash and Pro lexical pairs; its conservative default gate needs at least 50% of the 78 eligible lexical cases and all 21 categories. With insufficient live evidence it returns insufficient evidence, never a synthetic pass.
 
-Read [Evidence and lexical gate documentation](docs/evidence.md) for thresholds, storage behavior and command options. The automated tests use fixtures, mocks and isolated temporary databases; actual provider results require intentional authorized live requests.
+Read [Evidence and lexical gate documentation](docs/evidence.md) for thresholds, storage behavior and command options. The automated tests use fixtures, mocks and isolated temporary databases; actual provider results require intentional authorized live requests. For bounded operator-run validation of the optional live products, start the local authenticated server and use `python scripts/verify_local_products.py --help` (Windows: `py scripts/verify_local_products.py --help`). The script checks configuration, prompts before spending credits, avoids automatic retries, and writes redacted reports locally.
+
+For a separate public demo with no Sarvam keys or paid calls, see [fixture-only deployment](docs/deployment.md).
 
 ## Privacy and credentials
 
