@@ -11,6 +11,7 @@
   const isPreview = window.__SVARATRACE_PREVIEW__ === true;
   const session = { required: null, authenticated: false, checking: null, signing: false };
   let routeVersion = 0;
+  let activeView = null;
   let workspaceVersion = 0;
   let workspaceLoaded = false;
   let workspaceLoading = null;
@@ -769,6 +770,8 @@
   }
 
   function showView(view) {
+    const changed = activeView !== view;
+    activeView = view;
     if (view !== "signin") { product.password.value = ""; setPasswordVisibility(false); }
     product.landing.hidden = view !== "home";
     product.signin.hidden = view !== "signin";
@@ -782,6 +785,7 @@
     product.signout.disabled = session.signing;
     document.title = view === "home" ? "SvaraTrace | Speech quality"
       : view === "signin" ? "Workspace access | SvaraTrace" : "SvaraTrace | Voice evaluation workbench";
+    if (changed && typeof window.scrollTo === "function") window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   function signinMessage(text = "", invalid = false) {
@@ -977,6 +981,13 @@
   product.signinForm.addEventListener("submit", signIn);
   product.signout.addEventListener("click", signOut);
   product.retry.addEventListener("click", route);
+  for (const [button, heading] of [[$("jump-case"), $("case-heading")], [$("jump-evidence"), $("result-heading")], [$("jump-compare"), $("compare-heading")], [$("jump-history"), $("history-heading")]]) {
+    button.addEventListener("click", () => {
+      if (product.workspace.hidden) return;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: "start", behavior: "auto" });
+    });
+  }
   product.skip.addEventListener("click", (event) => {
     event.preventDefault();
     const visible = [product.landing, product.signin, product.workspace].find((main) => !main.hidden);

@@ -92,13 +92,21 @@
     </section>
   </main>
   <main id="workbench" class="shell" hidden>
-    <div class="intro">
-      <p class="eyebrow"><span aria-hidden="true">01</span> / MODEL EVALUATION</p>
-      <h1>Listen. Measure. Improve.</h1>
-      <p>Reproduce difficult speech cases, compare expected text with the transcript, and inspect the evidence.</p>
+    <div class="intro workbench-intro">
+      <div class="workbench-title">
+        <p class="eyebrow"><span aria-hidden="true">01</span> / MODEL EVALUATION</p>
+        <h1>Listen. Measure. Improve.</h1>
+        <p>Reproduce speech cases, compare transcripts, and inspect the evidence.</p>
+      </div>
+      <nav class="workspace-nav" aria-label="Jump to workspace section">
+        <button type="button" id="jump-case" data-workspace-jump="case-heading">Selected case</button>
+        <button type="button" id="jump-evidence" data-workspace-jump="result-heading">Run evidence</button>
+        <button type="button" id="jump-compare" data-workspace-jump="compare-heading">Compare models</button>
+        <button type="button" id="jump-history" data-workspace-jump="history-heading">History</button>
+      </nav>
     </div>
-    <div class="workbench">
-      <aside class="queue" aria-labelledby="queue-heading">
+    <div class="workbench dashboard-grid">
+      <div class="queue-slot"><aside class="queue" aria-labelledby="queue-heading">
         <div class="queue-head">
           <div><p class="overline">BENCHMARK</p><h2 id="queue-heading">Test cases</h2></div>
           <span class="count" id="queue-count">—</span>
@@ -112,13 +120,13 @@
         <p class="queue-status" id="queue-status" aria-live="polite">Loading test cases…</p>
         <ul id="case-list" class="case-list" aria-label="Available test cases"></ul>
         <button id="retry-cases" class="text-button" type="button" hidden>Retry loading cases ↗</button>
-      </aside>
+      </aside></div>
 
-      <section class="evaluation" aria-labelledby="case-heading">
+      <section class="evaluation case-panel" id="selected-case-panel" aria-labelledby="case-heading">
         <div class="case-toolbar">
           <div class="case-identity" aria-live="polite">
             <p class="overline">SELECTED CASE</p>
-            <h2 id="case-heading">Loading test suite…</h2>
+            <h2 id="case-heading" tabindex="-1">Loading test suite…</h2>
             <p id="case-language" class="case-language"></p>
           </div>
           <span class="case-id" id="case-id" hidden></span>
@@ -157,9 +165,11 @@
           </div>
         </div>
         <div id="run-error" class="notice error" role="alert" hidden></div>
-        <div class="result-divider"></div>
+      </section>
+
+      <section class="evaluation evidence-panel" id="run-evidence-panel" aria-labelledby="result-heading">
         <div class="results-heading" id="evidence-heading" tabindex="-1">
-          <div class="result-title"><p class="overline">OBSERVATION</p><h2 id="result-heading">Run evidence</h2></div>
+          <div class="result-title"><p class="overline">OBSERVATION</p><h2 id="result-heading" tabindex="-1">Run evidence</h2></div>
           <div class="result-actions"><button type="button" id="return-current" class="secondary-button" hidden>Back to current</button><button type="button" id="export-button" class="secondary-button" disabled><span aria-hidden="true">↓</span> Export report</button></div>
         </div>
         <p id="inspected-run-note" class="inspected-run-note" role="status" hidden></p>
@@ -196,8 +206,10 @@
             <div class="section-heading"><h3 id="notes-heading">Engine notes</h3></div><ul id="run-notes" class="run-notes"></ul>
           </section>
         </div>
-        <section class="compare-section" aria-labelledby="compare-heading">
-          <div class="compare-heading"><div><h2 id="compare-heading">Compare Flash &amp; Pro</h2><p>Inspect completed live runs for the selected case. No model call is started here.</p></div></div>
+      </section>
+
+      <section class="evaluation compare-section compare-panel" id="compare-panel" aria-labelledby="compare-heading">
+          <div class="compare-heading"><div><h2 id="compare-heading" tabindex="-1">Compare Flash &amp; Pro</h2><p>Inspect completed live runs for the selected case. No model call is started here.</p></div></div>
           <p id="compare-state" class="compare-state" role="status">Run both models on the same reference and voice to compare evidence.</p>
           <div class="compare-selectors">
             <label for="compare-flash">Flash run<select id="compare-flash" disabled><option value="">No completed live Flash run</option></select></label>
@@ -210,16 +222,16 @@
             <p class="fine-print">A pair of completed runs is evidence for this case, not a general model benchmark. Latency can vary; STT mismatches do not establish TTS faults.</p>
           </div>
           <details class="listening-guide"><summary>Manual listening guide</summary><p>Listen to playable current-session audio and compare pronunciation of names and numbers, pause placement, language switching, and expected expression. Treat these as human observations, not ASR metrics or automated emotion scores.</p></details>
-        </section>
       </section>
-    </div>
-    <section class="history-panel" id="run-history" aria-labelledby="history-heading">
-      <div class="history-heading"><div><p class="overline">EVIDENCE LOG</p><h2 id="history-heading">Run history</h2><p>Inspect completed evaluations; saved runs retain transcript evidence, not audio.</p></div><div class="history-controls"><label for="history-scope">Show<select id="history-scope"><option value="all">All cases</option><option value="selected">Selected case</option></select></label><button id="history-refresh" class="secondary-button" type="button">Refresh history</button></div></div>
+
+      <section class="history-panel" id="run-history" aria-labelledby="history-heading">
+      <div class="history-heading"><div><p class="overline">EVIDENCE LOG</p><h2 id="history-heading" tabindex="-1">Run history</h2><p>Inspect completed evaluations; saved runs retain transcript evidence, not audio.</p></div><div class="history-controls"><label for="history-scope">Show<select id="history-scope"><option value="all">All cases</option><option value="selected">Selected case</option></select></label><button id="history-refresh" class="secondary-button" type="button">Refresh history</button></div></div>
       <p class="history-status" id="history-status" role="status">Loading run history…</p>
       <div class="history-scroll" id="history-scroll" tabindex="0" role="region" aria-label="Scrollable run history table" hidden>
         <table class="history-table"><caption class="sr-only">Completed evaluations, newest first</caption><thead><tr><th scope="col">Completed</th><th scope="col">Case</th><th scope="col">Mode / model</th><th scope="col">WER</th><th scope="col">Entities</th><th scope="col">Evidence</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody id="history-rows"></tbody></table>
       </div>
-    </section>
+      </section>
+    </div>
     <footer class="footer">
       <span>SvaraTrace <span aria-hidden="true">·</span> Reproducible speech evaluation</span>
       <nav class="footer-nav" aria-label="Footer navigation"><a href="#home">Overview</a><a href="#workspace">Workspace</a><a href="https://github.com/Hemakrishna7406/SvaraTrace" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
