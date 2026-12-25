@@ -78,7 +78,7 @@ class TestProAdapter(unittest.TestCase):
 class TestProApi(unittest.TestCase):
     def setUp(self):
         self.env = patch.dict(os.environ, {
-            "SVARATRACE_PASSWORD": "fixture-test-password", "SVARATRACE_PASSWORD_HASH": "",
+            "SVARATRACE_PASSWORD": "fixture-test-password", "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_ANALYSIS_ENABLED": "false", "SVARATRACE_TRANSLATION_ENABLED": "false", "SVARATRACE_PRISM_ENABLED": "false",
             "SVARATRACE_COOKIE_SECURE": "false", "SVARATRACE_PUBLIC_ORIGIN": "",
             "SVARATRACE_LIVE_ENABLED": "true", "SARVAM_API_KEY": "test",
             "SVARATRACE_PRO_ENABLED": "false", "SVARATRACE_MAX_LIVE_RUNS": "1",
@@ -95,13 +95,13 @@ class TestProApi(unittest.TestCase):
         self.assertEqual(self.client.post("/api/auth/login", json={"password": "fixture-test-password"}).status_code, 200)
 
     def test_pro_opt_in_and_shared_budget(self):
-        self.assertEqual(self.client.get("/api/health").json(), {"live_available": True, "pro_available": False})
+        self.assertEqual(self.client.get("/api/health").json(), {"live_available": True, "pro_available": False, "analysis_available": False, "translation_available": False, "prism_available": False})
         with patch.object(main, "run_pipeline", side_effect=AssertionError("unexpected network")):
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode":"live", "tts_model":"pro"}).status_code, 503)
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "pro-happy-01", "mode":"live"}).status_code, 422)
         self.assertEqual(main._live_runs, 0)
         with patch.dict(os.environ, {"SVARATRACE_PRO_ENABLED": "true"}):
-            self.assertEqual(self.client.get("/api/health").json(), {"live_available": True, "pro_available": True})
+            self.assertEqual(self.client.get("/api/health").json(), {"live_available": True, "pro_available": True, "analysis_available": False, "translation_available": False, "prism_available": False})
             result = PipelineResult(wav_bytes(), "Good news! Your appointment is confirmed for 4 PM.", 300, PRO_TTS_MODEL, SPEAKER, {"tts":"mock-id"}, ("mock-warning",))
             with patch.object(main, "run_pipeline", return_value=result) as pipeline:
                 response = self.client.post("/api/runs", json={"case_id":"pro-happy-01", "mode":"live","tts_model":"pro"})

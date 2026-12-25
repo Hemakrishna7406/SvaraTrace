@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .advisory import action_available, router as advisory_router
 from .auth import auth_required, require_workspace, router as auth_router, verify_origin
 from .cases import CASES, CASE_BY_ID
 from .evaluation import evaluate
@@ -20,6 +21,7 @@ from .sarvam import PipelineError, PRO_TEXT_LIMIT, STT_MODEL, run_pipeline
 
 app = FastAPI(title="SvaraTrace", version="0.1.0")
 app.include_router(auth_router)
+app.include_router(advisory_router)
 
 
 class RunRequest(BaseModel):
@@ -53,7 +55,9 @@ _live_runs = 0
 
 @app.get("/api/health")
 def health():
-    return {"live_available": live_available(), "pro_available": pro_available()}
+    return {"live_available": live_available(), "pro_available": pro_available(),
+            "analysis_available": action_available("analysis"),
+            "translation_available": action_available("translation"), "prism_available": action_available("prism")}
 
 
 @app.get("/api/cases")

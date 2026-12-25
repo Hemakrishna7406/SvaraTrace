@@ -838,3 +838,10 @@ select option {background:var(--surface);color:var(--ink)}
   .product-nav a,.header-inner .nav-signout,.workspace-nav button,.landing .specimen-controls button,
   .landing .specimen-tabs a,.landing-footer-group a,.signin-panel .password-field button {min-height:44px}
 }
+
+/* Explicit optional advisory actions, scoped to inspected live evidence. */
+.advisory-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .65rem 0; }
+.advisory-result { margin-top: .8rem; padding: .85rem; border: 1px solid var(--border, currentColor); border-radius: .5rem; overflow-wrap: anywhere; }
+.advisory-result h4, .advisory-result h5 { margin: .6rem 0 .35rem; }
+.advisory-result p { margin: .3rem 0; }
+.advisory-difference { border-top: 1px solid var(--border, currentColor); margin-top: .6rem; padding-top: .5rem; }

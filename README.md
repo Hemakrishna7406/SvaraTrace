@@ -13,6 +13,7 @@ SvaraTrace turns curated text-to-speech cases into inspectable, reproducible evi
 - Word error rate (WER), deterministic critical-entity checks, transcript differences, playable transient live audio, and case-level evidence/report export.
 - Side-by-side inspection of completed Flash/Pro runs and a local, bounded SQLite evidence history. History stores curated text, transcripts, timestamps and evaluation metadata — not raw audio, provider request IDs or warning bodies.
 - An offline fixture benchmark and configurable live-history lexical comparison gate.
+- Optional saved-live-evidence advisory actions: Sarvam 105B lexical triage, Sarvam Translate native-script English review, and Sarvam Prism typed semantic review. All are explicit opt-in, separate provider calls and never change deterministic metrics.
 
 **Evidence limits:** This corpus is synthetic, with native-speaker review and per-language live validation pending. The public Flash/Saaras REST language intersection does **not** establish Pro preview support, voice compatibility, or model quality for every language. Pro candidates must be tested individually after access is granted. Tagged expression cases require human listening; emotion/naturalness is not measured by WER. TTS→ASR discrepancies can originate in either model or script/number formatting; listen before attributing a failure to TTS. There are no generalized quality, cost, performance or production-release claims.
 
@@ -92,6 +93,23 @@ SVARATRACE_MAX_LIVE_RUNS=20
 The default process-local limit is 20 live run attempts (maximum 100 when explicitly configured). Each run attempts up to two paid provider requests, including possible charges on failed attempts; there are no automatic retries. Review your provider dashboard for actual credit usage. Run a single worker; session, throttle and live budget state are process-local and reset on restart.
 
 For any hosted live use, configure a strong password or password hash, HTTPS, `SVARATRACE_COOKIE_SECURE=true` and the exact `SVARATRACE_PUBLIC_ORIGIN` when behind a reverse proxy. The included auth is a limited single-workspace access gate, not a multi-tenant identity system.
+
+## Optional transcript advisories
+
+Once you have a **saved live run** and configured workspace authentication, you can opt into additional Sarvam products in your local `.env`:
+
+```dotenv
+SVARATRACE_ANALYSIS_ENABLED=false
+SVARATRACE_MAX_ANALYSIS_RUNS=10
+SVARATRACE_TRANSLATION_ENABLED=false
+SVARATRACE_MAX_TRANSLATION_RUNS=10
+SVARATRACE_PRISM_ENABLED=false
+SVARATRACE_MAX_PRISM_RUNS=10
+```
+
+Enable only the desired flags, restart the server, sign in, select/inspect a saved live run and click the desired action in **Transcript, audio & checks**. Each 105B or Prism click attempts one provider request; native-script translation attempts up to two. The separate per-process budgets count attempts, including failed provider calls; there are no retries or automatic requests. English translation is not needed; code-mixed translation is intentionally unsupported here and makes no provider requests. Advisory results remain in the current browser workspace session, not saved history.
+
+These models work from the stored reference/transcript and deterministic lexical evidence only, not audio. Their suggestions, translations and typed decisions are advisory, not accuracy measurements, emotion scores or release judgments. See [Transcript advisories](docs/advisories.md) for the provider contract and validation steps.
 
 ## Validate and reproduce
 

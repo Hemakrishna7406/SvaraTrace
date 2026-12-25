@@ -6,6 +6,7 @@
     cases: [], selected: null, queueFocus: null, mode: "fixture", ttsModel: "flash", liveAvailable: false, proAvailable: false,
     loading: true, busy: false, casesError: "", runError: "", runs: new Map(),
     sessionRuns: new Map(), savedRuns: [], historyLoading: false, historyError: "", historyReady: false,
+    advisoryAvailable: {}, advisoryRecords: new Map(), advisorySelected: new Map(), advisoryBusy: null,
     inspected: null, compareCase: null, compareFlash: "", comparePro: "", compareTouched: false,
   };
   const isPreview = window.__SVARATRACE_PREVIEW__ === true;
@@ -47,6 +48,8 @@
     resultReference: $("result-reference"), resultTranscript: $("result-transcript"),
     entitySummary: $("entity-summary"), entityChecks: $("entity-checks"),
     notesSection: $("run-notes-section"), notes: $("run-notes"),
+    advisorySection: $("advisory-section"), advisoryStatus: $("advisory-status"), advisoryResult: $("advisory-result"),
+    advisoryButtons: { analysis: $("advisory-analysis"), translation: $("advisory-translation"), prism: $("advisory-prism") },
   };
 
   function element(tag, className, content) {
@@ -518,6 +521,7 @@
   function showState(title, copy) {
     refs.result.hidden = true;
     refs.observationDetail.hidden = true;
+    refs.advisorySection.hidden = true;
     refs.resultState.hidden = false;
     refs.resultStateTitle.textContent = title;
     refs.resultStateCopy.textContent = copy;
@@ -594,7 +598,113 @@
     if (stored.source === "session" && data.history_saved === false) notes.push("This evaluation completed, but was not saved to run history. Export the current report to retain its evidence.");
     refs.notesSection.hidden = !notes.length;
     refs.notes.replaceChildren(...notes.map((note) => element("li", "", note)));
+    renderAdvisory();
     syncDetailVisibility();
+  }
+
+
+  const advisoryLabels = {analysis: "Sarvam 105B transcript triage", translation: "Sarvam Translate English review", prism: "Sarvam Prism semantic review"};
+
+  function renderAdvisory() {
+    const record = viewedRun();
+    refs.advisorySection.hidden = isPreview || !record || record.data.mode !== "live";
+    if (refs.advisorySection.hidden) return;
+    const eligible = record.data.history_saved === true && typeof record.data.run_id === "string"
+      && /^[0-9a-f]{32}$/.test(record.data.run_id) && session.required && session.authenticated;
+    for (const [action, button] of Object.entries(refs.advisoryButtons)) {
+      button.disabled = !eligible || !state.advisoryAvailable[action] || state.advisoryBusy !== null;
+      button.title = !state.advisoryAvailable[action] ? "Provider is not enabled on this server." : "";
+    }
+    const selected = state.advisorySelected.get(record.key);
+    const resultKey = selected ? record.key + ":" + selected : null;
+    const status = resultKey ? state.advisoryRecords.get(resultKey) : null;
+    refs.advisoryResult.replaceChildren();
+    refs.advisoryResult.hidden = true;
+    if (resultKey && state.advisoryBusy === resultKey) {
+      refs.advisoryStatus.textContent = "Request in progress. This may consume credits.";
+      return;
+    }
+    refs.advisoryStatus.textContent = !eligible ? "This action requires a saved live run and authenticated workspace."
+      : status?.error || (!Object.values(state.advisoryAvailable).some(Boolean)
+        ? "No advisory provider is enabled on this server."
+        : "Select an enabled action to analyze the saved transcript. No request is automatic.");
+    if (!status?.result) return;
+    const output = status.result;
+    const block = refs.advisoryResult;
+    block.hidden = false;
+    block.append(element("h4", "", advisoryLabels[selected] || "Advisory"));
+    block.append(element("p", "fine-print", "Model-generated advice only · Not an audio examination or measured score"));
+    if (selected === "analysis") {
+      block.append(element("p", "", output.summary));
+      for (const diff of output.differences) {
+        const item = element("div", "advisory-difference");
+        item.append(element("p", "", "Reference: " + (diff.reference_excerpt || "(none)")),
+          element("p", "", "Transcript: " + (diff.transcript_excerpt || "(none)")),
+          element("p", "", diff.observation));
+        block.append(item);
+      }
+      for (const [title, values] of [["Possible causes (hypotheses)", output.possible_causes], ["Manual verification", output.next_steps]]) {
+        if (!values.length) continue;
+        block.append(element("h5", "", title));
+        const list = element("ul", "run-notes");
+        list.append(...values.map(value => element("li", "", value)));
+        block.append(list);
+      }
+    } else if (selected === "translation") {
+      block.append(element("p", "", output.notes || ""));
+      if (output.status === "completed" || output.status === "not_needed") {
+        const pair = element("div", "advisory-difference");
+        pair.append(element("h5", "", "Reference in English"), element("p", "", output.reference_translation || "(empty)"),
+          element("h5", "", "Transcript in English"), element("p", "", output.transcript_translation || "(empty)"));
+        block.append(pair);
+      }
+    } else if (selected === "prism") {
+      block.append(element("p", "", output.notes || ""));
+      for (const [title, decision] of [["Meaning agreement", output.meaning_agreement], ["Critical meaning", output.critical_meaning]]) {
+        const detail = element("div", "advisory-difference");
+        detail.append(element("h5", "", title), element("p", "", String(decision.choice) + " · Provider confidence " + (decision.confidence * 100).toFixed(0) + "%"));
+        block.append(detail);
+      }
+    }
+  }
+
+  async function runAdvisory(action) {
+    const record = viewedRun();
+    if (!record || record.data.mode !== "live" || record.data.history_saved !== true
+        || !/^[0-9a-f]{32}$/.test(record.data.run_id || "") || !state.advisoryAvailable[action]
+        || !session.required || !session.authenticated || state.advisoryBusy) return;
+    const version = workspaceVersion;
+    const key = record.key + ":" + action;
+    state.advisorySelected.set(record.key, action);
+    state.advisoryBusy = key;
+    state.advisoryRecords.delete(key);
+    renderAdvisory();
+    try {
+      const data = await api("/api/runs/" + encodeURIComponent(record.data.run_id) + "/advisory/" + action,
+        {method: "POST"}, 150000);
+      if (version !== workspaceVersion) return;
+      if (data?.run_id !== record.data.run_id || data?.action !== action || data?.advisory !== true || !data.result)
+        throw new Error("The server did not return the requested advisory.");
+      if (action === "analysis" && (typeof data.result.summary !== "string" || !Array.isArray(data.result.differences)
+          || !Array.isArray(data.result.possible_causes) || !Array.isArray(data.result.next_steps)))
+        throw new Error("The server did not return valid transcript triage.");
+      if (action === "translation" && !["completed", "not_needed", "unsupported"].includes(data.result.status))
+        throw new Error("The server did not return a valid translation status.");
+      if (action === "prism" && ![data.result.meaning_agreement, data.result.critical_meaning].every(value => value && typeof value.choice === "string" && Number.isFinite(value.confidence)))
+        throw new Error("The server did not return valid typed decisions.");
+      state.advisoryRecords.set(key, {result: data.result});
+    } catch (err) {
+      if (version !== workspaceVersion) return;
+      if (session.required && err.status === 401) { expireSession(); return; }
+      state.advisoryRecords.set(key, {error: err.timedOut
+        ? "The advisory request timed out. The provider may still consume credits; check before trying again."
+        : err.message || "The advisory action failed."});
+    } finally {
+      if (version === workspaceVersion) {
+        state.advisoryBusy = null;
+        renderAdvisory();
+      }
+    }
   }
 
   function renderAudio(audioUrl, mode, source = "session") {
@@ -674,6 +784,8 @@
     if (version !== workspaceVersion) return;
     state.liveAvailable = !isPreview && healthResponse.status === "fulfilled" && healthResponse.value?.live_available === true;
     state.proAvailable = state.liveAvailable && healthResponse.value?.pro_available === true;
+    state.advisoryAvailable = Object.fromEntries(["analysis", "translation", "prism"].map(action => [action,
+      !isPreview && healthResponse.status === "fulfilled" && healthResponse.value?.[action + "_available"] === true]));
     renderConnection(state.liveAvailable ? "live" : healthResponse.status === "fulfilled" ? "fixture" : "offline",
       state.liveAvailable ? "Live API configured" : healthResponse.status === "fulfilled"
         ? "Fixture mode available" : "Server health unavailable");
@@ -795,6 +907,7 @@
   }
   refs.run.addEventListener("click", runEvaluation);
   refs.export.addEventListener("click", exportReport);
+  for (const [action, button] of Object.entries(refs.advisoryButtons)) button.addEventListener("click", () => runAdvisory(action));
   refs.audio.addEventListener("error", () => {
     if (!refs.audio.hasAttribute("src")) return;
     refs.audioEmpty.textContent = "The audio artifact could not be played. The transcript evidence is still available.";
@@ -811,6 +924,10 @@
     state.ttsModel = "flash";
     state.liveAvailable = false;
     state.proAvailable = false;
+    state.advisoryAvailable = {};
+    state.advisoryRecords.clear();
+    state.advisorySelected.clear();
+    state.advisoryBusy = null;
     state.loading = true;
     state.busy = false;
     state.casesError = "";
