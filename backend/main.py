@@ -1,6 +1,8 @@
 """FastAPI app for a local or authenticated SvaraTrace test workbench."""
 from collections import OrderedDict
+from datetime import datetime, timezone
 import os
+import sqlite3
 from pathlib import Path
 from threading import Lock
 from typing import Literal
@@ -13,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .auth import auth_required, require_workspace, router as auth_router, verify_origin
 from .cases import CASES, CASE_BY_ID
 from .evaluation import evaluate
+from .history import read_runs, record_run
 from .sarvam import PipelineError, PRO_TEXT_LIMIT, STT_MODEL, run_pipeline
 
 app = FastAPI(title="SvaraTrace", version="0.1.0")
@@ -114,17 +117,37 @@ def run(request: RunRequest, http_request: Request):
     if case.pro_only:
         notes += " Markup is excluded from the lexical reference. " + (case.expected_affect or "Listen to judge the intended expression.") + " Affect is not measured."
     wer, checks = evaluate(case.reference, transcript, case.entities)
-    return {
+    data = {
+        "run_id": uuid4().hex, "created_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         "case_id": case.id, "mode": request.mode, "model": model,
         "reference": case.reference, "transcript": transcript, "wer": wer,
         "entity_checks": checks, "latency_ms": latency, "audio_url": audio_url,
         "notes": notes, "tts_model": selected_model, "speaker": speaker,
         "request_ids": request_ids, "warnings": warnings, "expected_affect": case.expected_affect,
+        "history_saved": True,
     }
+    try:
+        record_run(data)
+    except (OSError, sqlite3.Error, ValueError):
+        data["history_saved"] = False
+        data["warnings"].append("Local evidence could not be saved. This evaluation result is still valid.")
+    return data
+
+
+@app.get("/api/history")
+def history(request: Request, response: Response):
+    require_workspace(request)
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return {"runs": read_runs(include_live=auth_required())}
+    except (OSError, sqlite3.Error, ValueError):
+        raise HTTPException(503, "Local evidence history is unavailable.") from None
 
 
 @app.get("/api/audio/{audio_id}")
 def get_audio(audio_id: str, request: Request):
+    if not auth_required():
+        raise HTTPException(404, "Audio unavailable or expired.")
     require_workspace(request)
     with _lock:
         audio = _audio_cache.get(audio_id)

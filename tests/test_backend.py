@@ -46,6 +46,9 @@ class TestApi(unittest.TestCase):
         auth._sessions.clear()
         auth._attempts.clear()
         auth._global_attempts.clear()
+        store_patch = patch.object(main, "record_run")
+        store_patch.start()
+        self.addCleanup(store_patch.stop)
         self.client = TestClient(main.app)
         self.addCleanup(self.client.close)
         main._live_runs = 0
