@@ -84,3 +84,18 @@ def read_runs(*, include_live: bool, path: Path | None = None, limit: int = READ
             run.setdefault("base_language", case.base_language)
             run.setdefault("code_mixed", case.code_mixed)
     return runs
+
+
+def read_live_run(run_id: str, *, path: Path | None = None) -> dict | None:
+    """Fetch exactly one previously stored live record; no fixture fallback."""
+    selected = path if path is not None else history_path()
+    if not selected.is_file():
+        return None
+    with closing(sqlite3.connect(selected, timeout=5.0)) as conn:
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='evidence'").fetchone() is None:
+            return None
+        row = conn.execute("SELECT payload FROM evidence WHERE run_id = ? AND mode = 'live'", (run_id,)).fetchone()
+    if row is None:
+        return None
+    result = json.loads(row[0])
+    return result if isinstance(result, dict) else None

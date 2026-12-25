@@ -180,6 +180,7 @@
         <button type="button" id="jump-evidence" data-workspace-jump="result-heading">Run evidence</button>
         <button type="button" id="jump-compare" data-workspace-jump="compare-heading">Compare models</button>
         <button type="button" id="jump-history" data-workspace-jump="history-heading">History</button>
+        <button type="button" id="jump-suites" data-workspace-jump="suites-heading">Product suites</button>
       </nav>
     </div>
     <div class="workbench dashboard-grid" id="workspace-grid" data-details="false">
@@ -300,6 +301,18 @@
             <div class="section-heading"><h3 id="entities-heading">Critical entities</h3><span class="section-note" id="entity-summary"></span></div>
             <ul id="entity-checks" class="entity-checks"></ul>
           </section>
+          <section class="evidence-section" id="advisory-section" aria-labelledby="advisory-heading" hidden>
+            <div class="section-heading"><h3 id="advisory-heading">Model-assisted transcript triage</h3><span class="section-note">Optional advisory</span></div>
+            <p class="fine-print">Use saved live transcript evidence only. Each enabled action makes separate Sarvam API requests and may spend credits. These suggestions do not alter WER, exact entity checks or the lexical release gate.</p>
+            <div class="advisory-actions">
+              <button type="button" id="advisory-analysis" class="secondary-button" disabled>Analyze with Sarvam 105B</button>
+              <button type="button" id="advisory-translation" class="secondary-button" disabled>Translate to English</button>
+              <button type="button" id="advisory-prism" class="secondary-button" disabled>Review meaning with Prism</button>
+              <button type="button" id="advisory-dictate" class="secondary-button" disabled>Compare Dictate raw &amp; finished</button>
+            </div>
+            <p id="advisory-status" class="fine-print" role="status"></p>
+            <div id="advisory-result" class="advisory-result" hidden></div>
+          </section>
           <section class="evidence-section" id="run-notes-section" aria-labelledby="notes-heading" hidden>
             <div class="section-heading"><h3 id="notes-heading">Engine notes</h3></div><ul id="run-notes" class="run-notes"></ul>
           </section>
@@ -319,6 +332,25 @@
       <div class="history-scroll" id="history-scroll" tabindex="0" role="region" aria-label="Scrollable run history table" hidden>
         <table class="history-table"><caption class="sr-only">Completed evaluations, newest first</caption><thead><tr><th scope="col">Completed</th><th scope="col">Case</th><th scope="col">Mode / model</th><th scope="col">WER</th><th scope="col">Entities</th><th scope="col">Evidence</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody id="history-rows"></tbody></table>
       </div>
+      </section>
+      <section class="history-panel suite-panel" id="product-suites" aria-labelledby="suites-heading">
+        <div class="history-heading"><div><p class="overline">Optional product tests</p><h2 id="suites-heading" tabindex="-1">Additional product suites</h2><p>Separate synthetic Document AI job and read-only Voice Agents test evidence. No automatic requests.</p></div></div>
+        <div class="suite-grid">
+          <section class="evidence-section" aria-labelledby="document-suite-heading">
+            <div class="section-heading"><h3 id="document-suite-heading">Document AI · Synthetic invoice</h3><span class="section-note" id="document-config"></span></div>
+            <p id="document-case" class="fine-print">A curated synthetic document; no uploaded personal files.</p>
+            <div class="advisory-actions"><button type="button" id="document-submit" class="secondary-button" disabled>Submit synthetic document</button><button type="button" id="document-status" class="secondary-button" disabled>Check job status</button></div>
+            <p id="document-message" role="status" class="fine-print">Status is checked explicitly.</p>
+            <div id="document-result" class="advisory-result" hidden></div>
+          </section>
+          <section class="evidence-section" aria-labelledby="voice-suite-heading">
+            <div class="section-heading"><h3 id="voice-suite-heading">Voice Agents · Synthetic test import</h3><span class="section-note" id="voice-config"></span></div>
+            <p id="voice-case" class="fine-print">Import an existing configured synthetic test run only. No new agent or call is created.</p>
+            <div class="advisory-actions"><button type="button" id="voice-import" class="secondary-button" disabled>Import test evidence</button></div>
+            <p id="voice-message" role="status" class="fine-print"></p>
+            <div id="voice-result" class="advisory-result" hidden></div>
+          </section>
+        </div>
       </section>
     </div>
     <footer class="footer">

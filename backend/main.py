@@ -1,5 +1,4 @@
 """FastAPI app for a local or authenticated SvaraTrace test workbench."""
-from collections import OrderedDict
 from datetime import datetime, timezone
 import os
 import sqlite3
@@ -12,14 +11,19 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .advisory import action_available, router as advisory_router
+from .artifacts import audio_cache as _audio_cache, audio_by_id, remember_audio
 from .auth import auth_required, require_workspace, router as auth_router, verify_origin
 from .cases import CASES, CASE_BY_ID
 from .evaluation import evaluate
 from .history import read_runs, record_run
+from .suites import router as suites_router, document_available, voice_import_available
 from .sarvam import PipelineError, PRO_TEXT_LIMIT, STT_MODEL, run_pipeline
 
 app = FastAPI(title="SvaraTrace", version="0.1.0")
 app.include_router(auth_router)
+app.include_router(advisory_router)
+app.include_router(suites_router)
 
 
 class RunRequest(BaseModel):
@@ -46,14 +50,17 @@ def max_live_runs() -> int:
         return 0  # fail closed on malformed configuration
 
 
-_audio_cache: OrderedDict[str, bytes] = OrderedDict()
 _lock = Lock()
 _live_runs = 0
 
 
 @app.get("/api/health")
 def health():
-    return {"live_available": live_available(), "pro_available": pro_available()}
+    return {"live_available": live_available(), "pro_available": pro_available(),
+            "analysis_available": action_available("analysis"),
+            "translation_available": action_available("translation"), "prism_available": action_available("prism"),
+            "dictate_available": action_available("dictate"),
+            "document_available": document_available(), "voice_agents_available": voice_import_available()}
 
 
 @app.get("/api/cases")
@@ -74,6 +81,7 @@ def run(request: RunRequest, http_request: Request):
     case = CASE_BY_ID.get(request.case_id)
     if case is None:
         raise HTTPException(404, "Unknown curated test case.")
+    run_id = uuid4().hex
     audio_url = None
     latency = None
     selected_model = None
@@ -108,11 +116,7 @@ def run(request: RunRequest, http_request: Request):
         speaker = result.speaker
         request_ids = result.request_ids
         warnings = list(result.warnings)
-        audio_id = uuid4().hex
-        with _lock:
-            _audio_cache[audio_id] = audio
-            while len(_audio_cache) > 16:
-                _audio_cache.popitem(last=False)
+        audio_id = remember_audio(run_id, audio)
         audio_url = "/api/audio/" + audio_id
         model = result.model + " → " + STT_MODEL
         notes = f"Round-trip metric; voice={speaker}, STT mode={case.stt_mode}. Transcript mismatches may be caused by TTS, ASR, or formatting; validate by listening. Not a naturalness score."
@@ -122,7 +126,7 @@ def run(request: RunRequest, http_request: Request):
         notes += " Markup is excluded from the lexical reference. " + (case.expected_affect or "Listen to judge the intended expression.") + " Affect is not measured."
     wer, checks = evaluate(case.reference, transcript, case.entities)
     data = {
-        "run_id": uuid4().hex, "created_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        "run_id": run_id, "created_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         "case_id": case.id, "mode": request.mode, "model": model,
         "reference": case.reference, "transcript": transcript, "wer": wer,
         "language_code": case.language_code, "base_language": case.base_language, "code_mixed": case.code_mixed,
@@ -154,8 +158,7 @@ def get_audio(audio_id: str, request: Request):
     if not auth_required():
         raise HTTPException(404, "Audio unavailable or expired.")
     require_workspace(request)
-    with _lock:
-        audio = _audio_cache.get(audio_id)
+    audio = audio_by_id(audio_id)
     if audio is None:
         raise HTTPException(404, "Audio unavailable or expired.")
     return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})

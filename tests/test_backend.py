@@ -40,7 +40,7 @@ class TestEvaluation(unittest.TestCase):
 
 class TestApi(unittest.TestCase):
     def setUp(self):
-        self.auth_env = patch.dict(os.environ, {"SVARATRACE_PASSWORD": "", "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_COOKIE_SECURE": "false", "SVARATRACE_PUBLIC_ORIGIN": ""})
+        self.auth_env = patch.dict(os.environ, {"SVARATRACE_PASSWORD": "", "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_ANALYSIS_ENABLED": "false", "SVARATRACE_TRANSLATION_ENABLED": "false", "SVARATRACE_PRISM_ENABLED": "false", "SVARATRACE_DICTATE_ENABLED": "false", "SVARATRACE_DOCUMENT_ENABLED": "false", "SVARATRACE_VOICE_AGENT_IMPORT_ENABLED": "false", "SVARATRACE_COOKIE_SECURE": "false", "SVARATRACE_PUBLIC_ORIGIN": ""})
         self.auth_env.start()
         self.addCleanup(self.auth_env.stop)
         auth._sessions.clear()
@@ -69,7 +69,7 @@ class TestApi(unittest.TestCase):
 
     def test_disabled_and_unknown(self):
         with patch.dict(os.environ, {"SVARATRACE_LIVE_ENABLED": "false", "SARVAM_API_KEY": "test"}):
-            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False, "pro_available": False})
+            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False, "pro_available": False, "analysis_available": False, "translation_available": False, "prism_available": False, "dictate_available": False, "document_available": False, "voice_agents_available": False})
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode": "live"}).status_code, 503)
         self.assertEqual(self.client.post("/api/runs", json={"case_id": "bad", "mode": "fixture"}).status_code, 404)
         self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode": "other"}).status_code, 422)

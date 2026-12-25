@@ -65,7 +65,7 @@ class TestHistoryApi(unittest.TestCase):
         self.path = Path(self.tmp.name) / "history.sqlite3"
         self.env = patch.dict(os.environ, {
             "SVARATRACE_HISTORY_PATH": str(self.path), "SVARATRACE_PASSWORD": "",
-            "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_COOKIE_SECURE": "false",
+            "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_ANALYSIS_ENABLED": "false", "SVARATRACE_TRANSLATION_ENABLED": "false", "SVARATRACE_PRISM_ENABLED": "false", "SVARATRACE_DICTATE_ENABLED": "false", "SVARATRACE_DOCUMENT_ENABLED": "false", "SVARATRACE_VOICE_AGENT_IMPORT_ENABLED": "false", "SVARATRACE_COOKIE_SECURE": "false",
             "SVARATRACE_PUBLIC_ORIGIN": "", "SVARATRACE_LIVE_ENABLED": "false", "SARVAM_API_KEY": "",
         })
         self.env.start()
