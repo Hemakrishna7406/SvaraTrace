@@ -3,7 +3,7 @@
 
   const $ = (id) => document.getElementById(id);
   const state = {
-    cases: [], selected: null, mode: "fixture", liveAvailable: false,
+    cases: [], selected: null, mode: "fixture", ttsModel: "flash", liveAvailable: false, proAvailable: false,
     loading: true, busy: false, casesError: "", runError: "", runs: new Map(),
   };
   const isPreview = window.__SVARATRACE_PREVIEW__ === true;
@@ -26,6 +26,9 @@
     caseList: $("case-list"), retry: $("retry-cases"), heading: $("case-heading"),
     language: $("case-language"), caseId: $("case-id"), text: $("case-text"),
     targets: $("case-targets"), targetList: $("target-list"), modeSwitch: $("mode-switch"),
+    modelNote: $("model-note"), modelSelect: $("tts-model"), modelFlash: $("model-flash"), modelPro: $("model-pro"),
+    caseModelNote: $("case-model-note"), caseReferencePanel: $("case-reference-panel"), caseSpokenReference: $("case-spoken-reference"), caseAffect: $("case-affect"),
+    provenance: $("run-provenance"), runDetails: $("run-details"),
     live: $("live-mode"), modeNote: $("mode-note"), run: $("run-button"),
     runLabel: $("run-label"), runIcon: $("run-icon"), runError: $("run-error"),
     resultState: $("result-state"), resultStateTitle: $("result-state-title"),
@@ -99,8 +102,9 @@
     });
   }
 
-  function validateRun(data, caseId, mode) {
+  function validateRun(data, caseId, mode, model) {
     if (!data || data.case_id !== caseId || data.mode !== mode ||
+        (mode === "live" && data.tts_model !== model) ||
         typeof data.model !== "string" || typeof data.reference !== "string" ||
         typeof data.transcript !== "string" || !Array.isArray(data.entity_checks) ||
         data.entity_checks.some((check) => typeof check?.entity !== "string" || typeof check.matched !== "boolean") ||
@@ -112,8 +116,16 @@
   }
 
   function currentCase() { return state.cases.find((item) => item.id === state.selected) ?? null; }
-  function runKey(caseId, mode) { return JSON.stringify([caseId, mode]); }
+  function synchronizeModel() {
+    if (currentCase()?.pro_only === true) state.ttsModel = "pro";
+    else if (!state.proAvailable) state.ttsModel = "flash";
+  }
+  function runKey(caseId, mode, model = state.ttsModel) { return JSON.stringify([caseId, mode, mode === "live" ? model : null]); }
   function currentRun() { return state.selected ? state.runs.get(runKey(state.selected, state.mode)) : undefined; }
+  function liveModelAvailable() {
+    return state.liveAvailable && (state.ttsModel !== "pro" || state.proAvailable)
+      && (currentCase()?.pro_only !== true || state.ttsModel === "pro");
+  }
   function filterCases() {
     const language = refs.filter.value;
     const search = refs.search.value.trim().toLocaleLowerCase();
@@ -126,6 +138,7 @@
     const visible = filterCases();
     const previousSelection = state.selected;
     if (!visible.some((item) => item.id === state.selected)) state.selected = visible[0]?.id ?? null;
+    synchronizeModel();
     const focusedCase = document.activeElement?.dataset?.caseId;
     refs.count.textContent = state.loading ? "—" : String(state.cases.length);
     refs.queueStatus.textContent = state.loading ? "Loading test cases…" :
@@ -143,8 +156,14 @@
         element("span", "case-label", item.language), element("span", "case-key", item.id),
         element("span", "case-preview", item.text)
       );
-      if (["fixture", "live"].some((mode) => state.runs.has(runKey(item.id, mode)))) {
-        button.append(element("span", "case-complete", "✓ Evidence available"));
+      if (item.pro_only === true) button.append(element("span", "case-pro-note", "Pro-only expressive case"));
+      const available = [
+        state.runs.has(runKey(item.id, "fixture")) && "Fixture",
+        state.runs.has(runKey(item.id, "live", "flash")) && "Flash",
+        state.runs.has(runKey(item.id, "live", "pro")) && "Pro",
+      ].filter(Boolean);
+      if (available.length) {
+        button.append(element("span", "case-complete", "✓ " + available.join(" · ") + " evidence available"));
       }
       button.addEventListener("click", () => {
         state.selected = item.id;
@@ -168,6 +187,14 @@
     refs.caseId.textContent = item?.id ?? "";
     refs.text.textContent = item?.text ?? "Select a test case from the queue to begin.";
     refs.text.dir = "auto";
+    refs.caseModelNote.hidden = item?.pro_only !== true;
+    refs.caseModelNote.textContent = item?.pro_only === true ? "Pro-only prompt. Expressive instructions are sent to synthesis, not included in the spoken reference." : "";
+    const spoken = typeof item?.reference === "string" && item.reference !== item.text ? item.reference : "";
+    refs.caseReferencePanel.hidden = !spoken;
+    refs.caseSpokenReference.textContent = spoken;
+    const affect = typeof item?.expected_affect === "string" ? item.expected_affect.trim() : "";
+    refs.caseAffect.hidden = !affect;
+    refs.caseAffect.textContent = affect ? "Expected affect (human review): " + affect : "";
     refs.targets.hidden = !item?.entities.length;
     refs.targetList.replaceChildren(...(item?.entities ?? []).map((entity) => element("li", "", entity)));
   }
@@ -178,10 +205,22 @@
     refs.modeSwitch.disabled = state.busy;
     refs.live.disabled = !state.liveAvailable;
     refs.live.title = state.liveAvailable ? "" : "Live API is not configured on this server.";
-    refs.run.disabled = state.loading || state.busy || !currentCase() || (state.mode === "live" && !state.liveAvailable);
+    synchronizeModel();
+    const proOnly = currentCase()?.pro_only === true;
+    refs.modelFlash.disabled = proOnly;
+    refs.modelPro.disabled = !state.proAvailable;
+    refs.modelSelect.value = state.ttsModel;
+    refs.modelSelect.disabled = state.busy || state.loading || state.mode !== "live" || !state.liveAvailable || proOnly;
+    refs.modelNote.textContent = state.mode === "fixture" ? "Fixture runs make no model calls."
+      : proOnly && !state.proAvailable ? "This case needs Pro beta; it is not enabled."
+      : proOnly ? "This expressive case requires Pro."
+      : !state.proAvailable ? "Pro beta is not enabled in this workspace."
+      : state.ttsModel === "pro" ? "Pro beta enabled in this workspace."
+      : "Flash is the baseline model.";
+    refs.run.disabled = state.loading || state.busy || !currentCase() || (state.mode === "live" && !liveModelAvailable());
     refs.runLabel.textContent = state.busy ? "Evaluating…" : "Run evaluation";
     refs.runIcon.textContent = state.busy ? "…" : "▶";
-    refs.modeNote.textContent = state.mode === "live" ? "Uses configured Sarvam API credits" : "Synthetic fixture · no API credits used";
+    refs.modeNote.textContent = state.mode === "live" ? (liveModelAvailable() ? "Uses configured Sarvam API credits" : "Selected model is unavailable; use a fixture or another case.") : "Synthetic fixture · no API credits used";
     refs.runError.hidden = !state.runError;
     refs.runError.textContent = state.runError;
     refs.export.disabled = state.busy || !currentRun();
@@ -218,7 +257,10 @@
       return;
     }
     if (!stored) {
-      showState("No run yet", "Run a selected case to inspect transcript and entity accuracy.");
+      showState("No run yet", state.mode === "live" && !liveModelAvailable()
+        ? "The selected model is unavailable. Choose an enabled live model or run the synthetic fixture."
+        : state.mode === "live" ? ("Run " + (state.ttsModel === "pro" ? "Bulbul v4 Pro" : "Bulbul v4 Flash") + " to inspect actual speech evidence.")
+        : "Run a selected case to inspect transcript and entity accuracy.");
       return;
     }
     const data = stored.data;
@@ -227,6 +269,13 @@
     refs.resultMode.dataset.mode = data.mode;
     refs.resultMode.textContent = data.mode === "fixture" ? "Synthetic fixture" : "Live API";
     refs.resultModel.textContent = data.model;
+    const details = [];
+    if (data.mode === "live" && typeof data.speaker === "string" && data.speaker) details.push(["Speaker", data.speaker]);
+    if (data.mode === "live" && data.request_ids && typeof data.request_ids === "object" && !Array.isArray(data.request_ids)) {
+      for (const [kind, id] of Object.entries(data.request_ids)) if (typeof id === "string" && id) details.push([kind + " request ID", id]);
+    }
+    refs.provenance.hidden = !details.length;
+    refs.runDetails.replaceChildren(...details.flatMap(([key, value]) => [element("dt", "", key), element("dd", "", value)]));
     refs.resultTime.textContent = "· " + new Date(stored.timestamp).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
     refs.wer.textContent = data.wer != null ? `${(data.wer * 100).toFixed(1)}%` : "—";
     const matched = data.entity_checks.filter((item) => item.matched).length;
@@ -246,6 +295,7 @@
       : [element("li", "", "This case has no critical entities.")]));
     const notes = Array.isArray(data.notes) ? data.notes.filter((note) => typeof note === "string")
       : typeof data.notes === "string" ? [data.notes] : [];
+    if (Array.isArray(data.warnings)) notes.push(...data.warnings.filter((value) => typeof value === "string").map((value) => "Warning: " + value));
     refs.notesSection.hidden = !notes.length;
     refs.notes.replaceChildren(...notes.map((note) => element("li", "", note)));
   }
@@ -326,6 +376,7 @@
     ]);
     if (version !== workspaceVersion) return;
     state.liveAvailable = !isPreview && healthResponse.status === "fulfilled" && healthResponse.value?.live_available === true;
+    state.proAvailable = state.liveAvailable && healthResponse.value?.pro_available === true;
     renderConnection(state.liveAvailable ? "live" : healthResponse.status === "fulfilled" ? "fixture" : "offline",
       state.liveAvailable ? "Live API configured" : healthResponse.status === "fulfilled"
         ? "Fixture mode available" : "Server health unavailable");
@@ -348,8 +399,10 @@
 
   async function runEvaluation() {
     const item = currentCase();
-    if (!item || state.busy || state.loading || (state.mode === "live" && !state.liveAvailable)) return;
+    synchronizeModel();
+    if (!item || state.busy || state.loading || (state.mode === "live" && !liveModelAvailable())) return;
     const mode = state.mode;
+    const model = state.ttsModel;
     const version = workspaceVersion;
     state.busy = true;
     state.runError = "";
@@ -357,11 +410,11 @@
     try {
       const data = await api("/api/runs", {
         method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({case_id: item.id, mode}),
+        body: JSON.stringify({case_id: item.id, mode, ...(mode === "live" ? {tts_model: model} : {})}),
       }, 120000);
       if (version !== workspaceVersion) return;
-      const validated = validateRun(data, item.id, mode);
-      state.runs.set(runKey(item.id, mode), {data: validated, timestamp: new Date().toISOString()});
+      const validated = validateRun(data, item.id, mode, model);
+      state.runs.set(runKey(item.id, mode, model), {data: validated, timestamp: new Date().toISOString()});
     } catch (err) {
       if (version !== workspaceVersion) return;
       if (session.required && err.status === 401) { expireSession(); return; }
@@ -385,7 +438,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `svaratrace-${String(run.data.case_id).replace(/[^a-zA-Z0-9_-]/g, "_")}-${run.data.mode}.json`;
+    link.download = `svaratrace-${String(run.data.case_id).replace(/[^a-zA-Z0-9_-]/g, "_")}-${run.data.mode}${run.data.mode === "live" ? "-" + run.data.tts_model : ""}.json`;
     document.body.append(link);
     link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -397,6 +450,15 @@
   refs.modeSwitch.addEventListener("change", (evt) => {
     if (evt.target.name !== "mode" || state.busy) return;
     state.mode = evt.target.value;
+    synchronizeModel();
+    state.runError = "";
+    renderResult(); renderControls();
+  });
+  refs.modelSelect.addEventListener("change", (evt) => {
+    if (state.busy || state.mode !== "live" || currentCase()?.pro_only === true) return;
+    const model = evt.target.value;
+    if (model !== "flash" && (model !== "pro" || !state.proAvailable)) return;
+    state.ttsModel = model;
     state.runError = "";
     renderResult(); renderControls();
   });
@@ -414,7 +476,9 @@
     state.cases = [];
     state.selected = null;
     state.mode = "fixture";
+    state.ttsModel = "flash";
     state.liveAvailable = false;
+    state.proAvailable = false;
     state.loading = true;
     state.busy = false;
     state.casesError = "";

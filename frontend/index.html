@@ -126,11 +126,15 @@
         <section class="reference-panel" aria-labelledby="reference-heading">
           <h3 id="reference-heading">Input text</h3>
           <p class="input-text" id="case-text">Select a case to begin.</p>
+          <p class="model-case-note" id="case-model-note" hidden></p>
+          <div class="spoken-reference" id="case-reference-panel" hidden><h4>Expected spoken text</h4><p id="case-spoken-reference" dir="auto"></p></div>
+          <p class="affect-note" id="case-affect" hidden></p>
           <div class="targets" id="case-targets" hidden>
             <span>Critical entities</span><ul id="target-list" class="tokens" aria-label="Critical entities"></ul>
           </div>
         </section>
         <div class="run-controls">
+          <div class="run-options">
           <fieldset id="mode-switch" class="mode-switch">
             <legend>Run mode</legend>
             <div class="segmented">
@@ -138,6 +142,15 @@
               <label><input type="radio" name="mode" value="live" id="live-mode" disabled><span>Live API</span></label>
             </div>
           </fieldset>
+          <div class="model-control">
+            <label for="tts-model">Speech model</label>
+            <select id="tts-model" aria-describedby="model-note" disabled>
+              <option id="model-flash" value="flash">Bulbul v4 Flash</option>
+              <option id="model-pro" value="pro" disabled>Bulbul v4 Pro (beta)</option>
+            </select>
+            <p id="model-note" class="model-note" aria-live="polite">Fixture runs make no model calls.</p>
+          </div>
+          </div>
           <div class="run-action">
             <p class="mode-note" id="mode-note">Synthetic fixture · no API credits used</p>
             <button type="button" id="run-button" class="primary-button" disabled><span id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run evaluation</span></button>
@@ -155,6 +168,7 @@
         </div>
         <div id="result" hidden>
           <div class="result-meta"><span id="result-mode" class="mode-badge"></span><span id="result-model"></span><span id="result-time"></span></div>
+          <details id="run-provenance" class="run-provenance" hidden><summary>Run details</summary><dl id="run-details"></dl></details>
           <dl class="metrics">
             <div><dt>Word error rate</dt><dd id="metric-wer">—</dd><span class="metric-note">Transcription comparison</span></div>
             <div><dt>Entities matched</dt><dd id="metric-entities">—</dd><span class="metric-note">Exact matching</span></div>
