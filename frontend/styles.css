@@ -271,3 +271,79 @@ audio {width:100%; margin-top:2px}
 @media(max-width:1040px) {.model-control {width:175px}}
 @media(max-width:750px) {.run-options {gap:12px 15px}}
 @media(max-width:430px) {.run-options {display:grid; grid-template-columns:1fr; gap:12px}.model-control {width:100%}}
+
+/* Evidence continuity: flat, source-labelled comparison and history, using V1 tokens. */
+.result-actions {display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+.inspected-run-note {margin:12px 0 0; border-left:3px solid var(--teal); background:var(--teal-pale); padding:10px 12px; font-size:12px; line-height:1.5; color:var(--teal-dark)}
+.compare-section {margin-top:28px; padding-top:23px; border-top:1px solid var(--line); min-width:0}
+.compare-heading {display:flex; justify-content:space-between; gap:12px}
+.compare-heading h2,.history-heading h2 {font-size:20px; font-weight:650; letter-spacing:-.025em; line-height:1.25; margin:0; color:var(--ink)}
+.compare-heading p,.history-heading p:last-child {font-size:13px; line-height:1.55; color:var(--ink-subtle); margin:5px 0 0}
+.compare-state {font-size:13px; color:var(--ink-subtle); margin:14px 0 10px; padding:10px 12px; background:#f6f8f6; border-left:2px solid #c3d3c9}
+.compare-selectors {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin:14px 0}
+.compare-selectors label,.history-controls label {display:grid; gap:5px; color:var(--ink-subtle); font-size:12px; font-weight:600}
+.compare-selectors select,.history-controls select {min-height:38px; background:var(--surface); border:1px solid #cfd8d3; padding:7px 9px; border-radius:4px; color:var(--ink); width:100%; font-size:13px; min-width:0}
+.compare-reference {border-top:1px solid var(--line); padding:14px 0}
+.compare-reference h3 {font-size:13px; margin:0 0 6px; font-weight:650}
+.compare-reference p {font-size:14px; margin:0 0 5px; line-height:1.6; overflow-wrap:anywhere}
+.compare-reference p:last-child {font-size:12px; color:var(--ink-subtle); margin:0}
+.compare-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border:1px solid var(--line); border-radius:4px}
+.compare-column {min-width:0; padding:14px 16px}
+.compare-column + .compare-column {border-left:1px solid var(--line)}
+.compare-column h3 {font-size:14px; font-weight:650; color:var(--teal-dark); margin:0 0 4px}
+.compare-model,.compare-source {font-size:12px; line-height:1.4; color:var(--ink-subtle); overflow-wrap:anywhere; margin:3px 0}
+.compare-metrics {display:grid; grid-template-columns:1fr auto; gap:7px 10px; border-block:1px solid var(--line); margin:13px 0; padding:11px 0; font-size:13px}
+.compare-metrics dt,.compare-metrics dd {margin:0}
+.compare-metrics dt {color:var(--ink-subtle)}
+.compare-metrics dd {font-weight:650; font-variant-numeric:tabular-nums}
+.compare-column h4 {font-size:12px; font-weight:650; color:var(--ink); margin:10px 0 5px}
+.compare-transcript {font-size:14px; line-height:1.7; margin:0; white-space:pre-wrap; overflow-wrap:anywhere}
+.compare-column audio {margin-top:6px; width:100%; min-width:0}
+.compare-audio-note {font-size:11px; color:var(--ink-subtle); line-height:1.5; margin:5px 0 0}
+.compare-difference {font-size:12px; color:var(--ink); background:#f5f7f5; padding:9px 11px; margin:10px 0 0; font-variant-numeric:tabular-nums}
+.listening-guide {margin-top:13px; font-size:12px; color:var(--ink-subtle); line-height:1.55}
+.listening-guide summary {font-size:12px; font-weight:650; color:var(--teal-dark); cursor:pointer; min-height:30px; padding-block:6px}
+.listening-guide p {margin:4px 0 0; padding-left:13px; border-left:1px solid var(--line)}
+.history-panel {margin-top:20px; padding:22px 24px 18px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius)}
+.history-heading {display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:14px}
+.history-controls {display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap}
+.history-controls label {min-width:148px}
+.history-status {font-size:12px; line-height:1.55; color:var(--ink-subtle); margin:14px 0 0; padding:10px 0; border-block:1px solid var(--line)}
+.history-scroll {overflow:auto; margin-top:0; scrollbar-width:thin}
+.history-table {width:100%; min-width:790px; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums}
+.history-table th {color:var(--ink-subtle); font-weight:650; background:#f8faf8; padding:10px 12px; text-align:left; white-space:nowrap}
+.history-table td {padding:10px 12px; border-bottom:1px solid var(--line); color:var(--ink); overflow-wrap:anywhere; vertical-align:middle}
+.history-table td:nth-child(2) {font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:11px}
+.history-table td:nth-child(3) {max-width:220px}
+.history-source {color:var(--ink-subtle); font-size:11px}
+.history-inspect {font:inherit; font-size:12px; font-weight:600; line-height:1.4; background:none; border:1px solid #c9d4cc; border-radius:4px; color:var(--teal-dark); padding:7px 10px; min-height:33px; white-space:nowrap}
+.history-inspect:hover:not(:disabled) {background:var(--teal-pale)}
+.history-inspect:disabled {opacity:.5}
+/* Password-only operator access: no unimplemented providers, real error states. */
+.signin-copy {padding-top:20px}
+.signin-facts {margin:18px 0 14px; padding:0; list-style:none; color:var(--ink-subtle); font-size:13px; line-height:1.5}
+.signin-facts li {position:relative; padding:7px 0 7px 15px}
+.signin-facts li::before {content:""; position:absolute; top:14px; left:1px; width:4px; height:4px; border-radius:50%; background:var(--teal)}
+.signin-panel {padding:30px; box-shadow:0 10px 35px #18252d08}
+.signin-panel h2 {margin-bottom:10px}
+.signin-panel .signin-help {line-height:1.55}
+.password-field {position:relative; min-width:0}
+.password-field input {padding-right:68px; min-height:46px; font-size:16px}
+.password-field button {position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:var(--teal-dark); font-size:13px; font-weight:600; padding:6px 8px; min-height:34px; border-radius:3px}
+.password-field input[aria-invalid="true"] {border-color:var(--missing); box-shadow:0 0 0 1px var(--missing)}
+.password-field button:hover:not(:disabled) {background:var(--teal-pale)}
+.password-field button:disabled {opacity:.45; cursor:not-allowed}
+::selection {background:#dcebe5; color:var(--ink)}
+@media(max-width:750px) {.history-panel {margin-top:14px;padding:17px 16px}.history-controls {width:100%}.history-heading {align-items:flex-start}.signin-copy {padding-top:0}.signin-panel {padding:22px}}
+@media(max-width:520px) {.compare-selectors,.compare-grid {grid-template-columns:1fr}.compare-column+.compare-column {border-left:0;border-top:1px solid var(--line)}.compare-column {padding:13px}.history-controls label {min-width:120px; flex:1}.history-controls button {min-width:125px}.result-actions {justify-content:flex-start}.results-heading {align-items:flex-start}}
+
+/* Navigation is the only translucent functional layer. Content stays opaque. */
+html {scroll-padding-top:110px; -webkit-text-size-adjust:100%}
+.header {position:sticky; top:0; z-index:8; background:#fff}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))) {
+  .header {background:rgba(255,255,255,.94); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px)}
+}
+@media(prefers-reduced-transparency:reduce) {.header {background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none}}
+.hero-specimen {box-shadow:0 13px 32px #18252d0b, inset 0 1px 0 #fff}
+.specimen-top {box-shadow:inset 0 1px 0 #fff}
+@media(max-width:750px) {html {scroll-padding-top:142px}}

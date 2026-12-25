@@ -5,6 +5,8 @@
   const state = {
     cases: [], selected: null, mode: "fixture", ttsModel: "flash", liveAvailable: false, proAvailable: false,
     loading: true, busy: false, casesError: "", runError: "", runs: new Map(),
+    sessionRuns: new Map(), savedRuns: [], historyLoading: false, historyError: "", historyReady: false,
+    inspected: null, compareCase: null, compareFlash: "", comparePro: "", compareTouched: false,
   };
   const isPreview = window.__SVARATRACE_PREVIEW__ === true;
   const session = { required: null, authenticated: false, checking: null, signing: false };
@@ -12,12 +14,13 @@
   let workspaceVersion = 0;
   let workspaceLoaded = false;
   let workspaceLoading = null;
+  let localRunSequence = 0;
   const product = {
     landing: $("landing"), signin: $("signin"), workspace: $("workbench"),
     navHome: $("nav-home"), navWorkspace: $("nav-workspace"), signout: $("signout-button"),
     notice: $("global-notice"), previewNotice: $("preview-notice"), heroOpen: $("hero-open"),
     signinTitle: $("signin-title"), signinStatus: $("signin-status"), signinForm: $("signin-form"),
-    signinError: $("signin-error"), password: $("workspace-password"), signinSubmit: $("signin-submit"),
+    signinError: $("signin-error"), password: $("workspace-password"), passwordToggle: $("password-toggle"), signinSubmit: $("signin-submit"),
     retry: $("signin-retry"), previewContinue: $("signin-preview-continue"), skip: $("skip-link"),
   };
   const refs = {
@@ -33,6 +36,9 @@
     runLabel: $("run-label"), runIcon: $("run-icon"), runError: $("run-error"),
     resultState: $("result-state"), resultStateTitle: $("result-state-title"),
     resultStateCopy: $("result-state-copy"), result: $("result"), export: $("export-button"),
+    resultHeading: $("result-heading"), evidenceHeading: $("evidence-heading"), inspectedNote: $("inspected-run-note"), returnCurrent: $("return-current"),
+    compareState: $("compare-state"), compareFlash: $("compare-flash"), comparePro: $("compare-pro"), compareResult: $("compare-result"), compareRef: $("compare-reference-text"), compareSpeaker: $("compare-speaker"), compareGrid: $("compare-grid"), compareDifference: $("compare-difference"),
+    historyScope: $("history-scope"), historyRefresh: $("history-refresh"), historyStatus: $("history-status"), historyScroll: $("history-scroll"), historyRows: $("history-rows"),
     resultMode: $("result-mode"), resultModel: $("result-model"), resultTime: $("result-time"),
     wer: $("metric-wer"), entities: $("metric-entities"), latency: $("metric-latency"),
     audio: $("audio-player"), audioStatus: $("audio-status"), audioEmpty: $("audio-empty"),
@@ -124,10 +130,242 @@
   }
   function runKey(caseId, mode, model = state.ttsModel) { return JSON.stringify([caseId, mode, mode === "live" ? model : null]); }
   function currentRun() { return state.selected ? state.runs.get(runKey(state.selected, state.mode)) : undefined; }
+  function viewedRun() { return state.inspected || currentRun(); }
   function liveModelAvailable() {
     return state.liveAvailable && (state.ttsModel !== "pro" || state.proAvailable)
       && (currentCase()?.pro_only !== true || state.ttsModel === "pro");
   }
+
+  function formatTime(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString([], {
+      year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    });
+  }
+  function recordKey(data) {
+    return typeof data.run_id === "string" && data.run_id ? "run:" + data.run_id : null;
+  }
+  function sessionRecord(data) {
+    const providedTime = typeof data.created_at === "string" && Number.isFinite(Date.parse(data.created_at)) ? data.created_at : null;
+    return { key: recordKey(data) ?? "local:" + (++localRunSequence), data, source: "session",
+      timestamp: providedTime ?? new Date().toISOString() };
+  }
+  function sourceLabel(record) {
+    if (record.source === "history") return "Saved history · transcript-only";
+    if (record.data.history_saved === true) return "Current session · saved";
+    if (record.data.history_saved === false) return "Current session · not saved";
+    return "Current session";
+  }
+  function allRecords() {
+    const merged = new Map(state.savedRuns.map((record) => [record.key, record]));
+    for (const record of state.sessionRuns.values()) merged.set(record.key, record);
+    return [...merged.values()].sort((left, right) => {
+      return Date.parse(right.timestamp) - Date.parse(left.timestamp);
+    });
+  }
+  function normalizeHistory(data) {
+    if (!Array.isArray(data?.runs)) throw new Error("The server did not return run history.");
+    const records = [];
+    const seen = new Set();
+    for (const item of data.runs) {
+      if (!item || (item.mode !== "fixture" && item.mode !== "live")) continue;
+      // Defense in depth: when operator access is not configured, no saved live evidence is exposed.
+      if (item.mode === "live" && (!session.required || !session.authenticated)) continue;
+      const key = recordKey(item);
+      if (!key || seen.has(key) || typeof item.created_at !== "string" || !Number.isFinite(Date.parse(item.created_at))) continue;
+      if (item.mode === "live" && !["flash", "pro"].includes(item.tts_model)) continue;
+      // An historical record can never supply a playable audio URL or private provider request IDs.
+      const clean = { ...item, audio_url: null, request_ids: {} };
+      try { validateRun(clean, clean.case_id, clean.mode, clean.tts_model); } catch { continue; }
+      if (typeof clean.case_id !== "string" || !clean.case_id) continue;
+      seen.add(key);
+      records.push({ key, data: clean, source: "history", timestamp: clean.created_at });
+    }
+    return records;
+  }
+  async function loadHistory() {
+    if (isPreview) {
+      state.historyReady = true;
+      state.historyLoading = false;
+      renderAuxiliary();
+      return;
+    }
+    if (state.historyLoading) return;
+    const version = workspaceVersion;
+    state.historyLoading = true;
+    state.historyError = "";
+    renderAuxiliary();
+    try {
+      const response = await api("/api/history");
+      if (version !== workspaceVersion) return;
+      state.savedRuns = normalizeHistory(response);
+      state.historyReady = true;
+    } catch (err) {
+      if (version !== workspaceVersion) return;
+      if (session.required && err.status === 401) { expireSession(); return; }
+      state.historyError = "Saved history could not be loaded. Current-session evidence is still available.";
+    } finally {
+      if (version === workspaceVersion) {
+        state.historyLoading = false;
+        renderAuxiliary();
+      }
+    }
+  }
+  function metricWer(data) { return Number.isFinite(data.wer) ? (data.wer * 100).toFixed(1) + "%" : "—"; }
+  function metricEntities(data) {
+    return data.entity_checks.length ? data.entity_checks.filter((check) => check.matched).length + "/" + data.entity_checks.length : "—";
+  }
+  function metricLatency(data) {
+    return Number.isFinite(data.latency_ms) ? (data.latency_ms < 1000 ? Math.round(data.latency_ms) + " ms" : (data.latency_ms / 1000).toFixed(2) + " s") : "—";
+  }
+  function inspectRecord(record) {
+    if (state.busy) return;
+    state.inspected = record;
+    renderResult();
+    renderControls();
+    refs.evidenceHeading.focus({ preventScroll: true });
+    refs.evidenceHeading.scrollIntoView({ block: "start" });
+  }
+  function renderHistory() {
+    const records = allRecords();
+    const visible = refs.historyScope.value === "selected"
+      ? records.filter((record) => record.data.case_id === state.selected) : records;
+    const shown = visible.slice(0, 100);
+    refs.historyRefresh.disabled = isPreview || state.historyLoading;
+    const base = isPreview ? "Offline preview: current-session fixture evidence only."
+      : state.historyLoading ? "Loading saved run history…"
+      : state.historyError || (state.historyReady ? "History includes saved transcript-only evidence." : "History has not been loaded.");
+    const count = shown.length ? " Showing " + shown.length + (shown.length !== visible.length ? " of " + visible.length : "") + " completed runs."
+      : " No completed runs in this view.";
+    refs.historyStatus.textContent = base + count;
+    refs.historyScroll.hidden = !shown.length;
+    refs.historyRows.replaceChildren(...shown.map((record) => {
+      const data = record.data;
+      const row = element("tr");
+      const type = data.mode === "fixture" ? "Fixture" : "Live · " + (data.tts_model === "pro" ? "Pro" : "Flash");
+      row.append(element("td", "", formatTime(record.timestamp)), element("td", "", data.case_id),
+        element("td", "", type + " · " + data.model), element("td", "", metricWer(data)), element("td", "", metricEntities(data)),
+        element("td", "history-source", sourceLabel(record)));
+      const actionCell = element("td");
+      const inspect = element("button", "history-inspect", "Inspect");
+      inspect.type = "button";
+      inspect.disabled = state.busy;
+      inspect.setAttribute("aria-label", "Inspect " + data.case_id + " " + type + " run completed " + formatTime(record.timestamp));
+      inspect.addEventListener("click", () => inspectRecord(record));
+      actionCell.append(inspect); row.append(actionCell);
+      return row;
+    }));
+  }
+  function comparable(flash, pro) {
+    return Boolean(flash && pro && flash.data.case_id === pro.data.case_id
+      && flash.data.mode === "live" && pro.data.mode === "live"
+      && flash.data.tts_model === "flash" && pro.data.tts_model === "pro"
+      && flash.data.reference === pro.data.reference
+      && typeof flash.data.speaker === "string" && flash.data.speaker.trim()
+      && flash.data.speaker === pro.data.speaker);
+  }
+  function writeCompareOptions(select, records, selected, label) {
+    const empty = element("option", "", "No completed live " + label + " run");
+    empty.value = "";
+    const options = records.map((record) => {
+      const option = element("option", "", formatTime(record.timestamp) + " · " + (record.source === "history" ? "Saved history" : "Current session"));
+      option.value = record.key;
+      return option;
+    });
+    select.replaceChildren(...(options.length ? options : [empty]));
+    select.value = selected;
+    select.disabled = !options.length;
+  }
+  function safeAudioUrl(value) {
+    if (typeof value !== "string" || !value.trim()) return null;
+    try {
+      const parsed = new URL(value, window.location.origin);
+      return parsed.origin === window.location.origin && ["http:", "https:"].includes(parsed.protocol) ? parsed.href : null;
+    } catch { return null; }
+  }
+  function compareColumn(record, label) {
+    const data = record.data;
+    const column = element("div", "compare-column");
+    column.append(element("h3", "", label), element("p", "compare-model", data.model),
+      element("p", "compare-source", formatTime(record.timestamp) + " · " + sourceLabel(record)));
+    const metrics = element("dl", "compare-metrics");
+    for (const [name, value] of [["Word error rate", metricWer(data)], ["Critical entities", metricEntities(data)], ["Measured latency", metricLatency(data)]]) {
+      metrics.append(element("dt", "", name), element("dd", "", value));
+    }
+    const transcript = element("p", "compare-transcript", data.transcript || "No transcript returned.");
+    transcript.dir = "auto";
+    column.append(metrics, element("h4", "", "Observed transcript"), transcript, element("h4", "", "Audio evidence"));
+    // Persisted records are always transcript-only, even if a server unexpectedly includes a URL.
+    const audioUrl = record.source === "session" ? safeAudioUrl(data.audio_url) : null;
+    const note = element("p", "compare-audio-note");
+    if (audioUrl) {
+      const audio = element("audio");
+      audio.controls = true;
+      audio.preload = "none";
+      audio.src = audioUrl;
+      audio.setAttribute("aria-label", label + " current-session audio playback");
+      audio.addEventListener("error", () => { note.textContent = "Audio could not be played. Transcript evidence remains available."; });
+      note.textContent = "Current-session audio only.";
+      column.append(audio, note);
+    } else {
+      note.textContent = record.source === "history" ? "Saved transcript-only evidence; no audio retained." : "No playable audio artifact returned.";
+      column.append(note);
+    }
+    return column;
+  }
+  function stopComparisonAudio() {
+    for (const audio of refs.compareGrid.querySelectorAll("audio")) {
+      audio.pause(); audio.removeAttribute("src"); audio.load();
+    }
+  }
+  function renderComparison() {
+    const selected = currentCase();
+    if (state.compareCase !== state.selected) {
+      state.compareCase = state.selected; state.compareFlash = ""; state.comparePro = ""; state.compareTouched = false;
+    }
+    const completed = allRecords().filter((record) => record.data.mode === "live" && record.data.case_id === state.selected);
+    const flash = completed.filter((record) => record.data.tts_model === "flash");
+    const pro = completed.filter((record) => record.data.tts_model === "pro");
+    if (!state.compareTouched && flash.length && pro.length) {
+      const matchingFlash = flash.find((left) => pro.some((right) => comparable(left, right)));
+      if (matchingFlash) {
+        state.compareFlash = matchingFlash.key;
+        state.comparePro = pro.find((right) => comparable(matchingFlash, right)).key;
+      }
+    }
+    if (!flash.some((record) => record.key === state.compareFlash)) state.compareFlash = flash[0]?.key ?? "";
+    if (!pro.some((record) => record.key === state.comparePro)) state.comparePro = pro[0]?.key ?? "";
+    writeCompareOptions(refs.compareFlash, flash, state.compareFlash, "Flash");
+    writeCompareOptions(refs.comparePro, pro, state.comparePro, "Pro");
+    const left = flash.find((record) => record.key === state.compareFlash);
+    const right = pro.find((record) => record.key === state.comparePro);
+    stopComparisonAudio();
+    refs.compareGrid.replaceChildren();
+    refs.compareResult.hidden = true;
+    if (!selected) {
+      refs.compareState.textContent = "Select a test case to compare completed evidence.";
+    } else if (selected.pro_only === true) {
+      refs.compareFlash.disabled = true;
+      refs.comparePro.disabled = true;
+      refs.compareState.textContent = "This expressive case requires Pro and cannot use Flash. Select a shared case to compare both models.";
+    } else if (!left || !right) {
+      refs.compareState.textContent = isPreview ? "Fixture demonstrations are not model benchmarks. A comparison requires completed live Flash and Pro runs."
+        : "No matching pair of completed live runs yet. To compare, run each model separately on this case with the same voice and reference.";
+    } else if (!comparable(left, right)) {
+      refs.compareState.textContent = "These runs use different references or voices, or lack voice evidence. Select a matching pair; no comparison is shown.";
+    } else {
+      refs.compareState.textContent = "Matched pair: same test case, identical spoken reference and identical voice. No new API calls.";
+      refs.compareRef.textContent = left.data.reference;
+      refs.compareSpeaker.textContent = "Shared speaker: " + left.data.speaker;
+      refs.compareGrid.replaceChildren(compareColumn(left, "Flash baseline"), compareColumn(right, "Pro beta"));
+      const delta = Number.isFinite(left.data.wer) && Number.isFinite(right.data.wer) ? (right.data.wer - left.data.wer) * 100 : null;
+      const entityComparable = JSON.stringify(left.data.entity_checks.map((check) => check.entity).sort()) === JSON.stringify(right.data.entity_checks.map((check) => check.entity).sort());
+      refs.compareDifference.textContent = (delta == null ? "Word error rate change unavailable." : "WER change (Pro − Flash): " + (delta > 0 ? "+" : "") + delta.toFixed(1) + " percentage points.") + (entityComparable ? "" : " Entity sets differ; the entity counts are not directly comparable.");
+      refs.compareResult.hidden = false;
+    }
+  }
+  function renderAuxiliary() { renderHistory(); renderComparison(); }
+
   function filterCases() {
     const language = refs.filter.value;
     const search = refs.search.value.trim().toLocaleLowerCase();
@@ -169,8 +407,9 @@
       }
       button.addEventListener("click", () => {
         state.selected = item.id;
+        state.inspected = null;
         state.runError = "";
-        renderQueue(); renderCase(); renderResult(); renderControls();
+        renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary();
       });
       li.append(button); fragment.append(li);
     }
@@ -178,7 +417,7 @@
     if (focusedCase && !state.busy) {
       Array.from(refs.caseList.querySelectorAll("button")).find((button) => button.dataset.caseId === focusedCase)?.focus();
     }
-    if (previousSelection !== state.selected) state.runError = "";
+    if (previousSelection !== state.selected) { state.runError = ""; state.inspected = null; }
   }
 
   function renderCase() {
@@ -225,7 +464,7 @@
     refs.modeNote.textContent = state.mode === "live" ? (liveModelAvailable() ? "Uses configured Sarvam API credits" : "Selected model is unavailable; use a fixture or another case.") : "Synthetic fixture · no API credits used";
     refs.runError.hidden = !state.runError;
     refs.runError.textContent = state.runError;
-    refs.export.disabled = state.busy || !currentRun();
+    refs.export.disabled = state.busy || !viewedRun();
   }
 
   function renderConnection(status, content) {
@@ -251,7 +490,11 @@
   }
 
   function renderResult() {
-    const stored = currentRun();
+    const stored = viewedRun();
+    refs.returnCurrent.hidden = !state.inspected;
+    refs.resultHeading.textContent = state.inspected ? "Inspected run evidence" : "Run evidence";
+    refs.inspectedNote.hidden = !state.inspected;
+    refs.inspectedNote.textContent = state.inspected ? ("Inspecting " + state.inspected.data.case_id + " · " + sourceLabel(state.inspected) + ". No new model call was made.") : "";
     if (state.busy) {
       showState("Evaluation in progress", state.mode === "live"
         ? "Generating and transcribing audio. This can take a moment."
@@ -278,13 +521,13 @@
     }
     refs.provenance.hidden = !details.length;
     refs.runDetails.replaceChildren(...details.flatMap(([key, value]) => [element("dt", "", key), element("dd", "", value)]));
-    refs.resultTime.textContent = "· " + new Date(stored.timestamp).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+    refs.resultTime.textContent = "· " + formatTime(stored.timestamp) + " · " + sourceLabel(stored);
     refs.wer.textContent = data.wer != null ? `${(data.wer * 100).toFixed(1)}%` : "—";
     const matched = data.entity_checks.filter((item) => item.matched).length;
     refs.entities.textContent = data.entity_checks.length ? `${matched}/${data.entity_checks.length}` : "—";
     refs.latency.textContent = data.latency_ms != null ? (data.latency_ms < 1000
       ? `${Math.round(data.latency_ms)} ms` : `${(data.latency_ms / 1000).toFixed(2)} s`) : "—";
-    renderAudio(data.audio_url, data.mode);
+    renderAudio(stored.source === "history" ? null : data.audio_url, data.mode, stored.source);
     renderDiff(data.reference, data.transcript);
     refs.entitySummary.textContent = data.entity_checks.length
       ? `${matched} matched · ${data.entity_checks.length - matched} missing` : "Not evaluated";
@@ -298,18 +541,19 @@
     const notes = Array.isArray(data.notes) ? data.notes.filter((note) => typeof note === "string")
       : typeof data.notes === "string" ? [data.notes] : [];
     if (Array.isArray(data.warnings)) notes.push(...data.warnings.filter((value) => typeof value === "string").map((value) => "Warning: " + value));
+    if (stored.source === "session" && data.history_saved === false) notes.push("This evaluation completed, but was not saved to run history. Export the current report to retain its evidence.");
     refs.notesSection.hidden = !notes.length;
     refs.notes.replaceChildren(...notes.map((note) => element("li", "", note)));
   }
 
-  function renderAudio(audioUrl, mode) {
+  function renderAudio(audioUrl, mode, source = "session") {
     clearAudio();
-    refs.audioStatus.textContent = mode === "fixture" ? "Fixture evidence" : "Live artifact";
+    refs.audioStatus.textContent = mode === "fixture" ? "Fixture evidence" : source === "history" ? "Saved transcript only" : "Live artifact";
     refs.audioEmpty.hidden = false;
     refs.audioEmpty.textContent = mode === "fixture"
       ? "This fixture has no generated audio. No synthesis call was made."
-      : "No audio artifact returned.";
-    if (typeof audioUrl !== "string" || !audioUrl.trim()) return;
+      : source === "history" ? "Audio is not retained in run history. Inspect the saved transcript and metrics." : "No audio artifact returned.";
+    if (source === "history" || typeof audioUrl !== "string" || !audioUrl.trim()) return;
     try {
       const parsed = new URL(audioUrl, window.location.origin);
       if (parsed.origin !== window.location.origin || !["http:", "https:"].includes(parsed.protocol)) {
@@ -372,7 +616,7 @@
     const version = workspaceVersion;
     state.loading = true;
     state.casesError = "";
-    renderQueue(); renderCase(); renderControls();
+    renderQueue(); renderCase(); renderControls(); renderAuxiliary();
     const [caseResponse, healthResponse] = await Promise.allSettled([
       api("/api/cases").then(normalizeCases), api("/api/health"),
     ]);
@@ -396,7 +640,8 @@
       state.casesError = caseResponse.reason.message || "Could not load cases.";
     }
     state.loading = false;
-    renderQueue(); renderCase(); renderResult(); renderControls();
+    renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary();
+    await loadHistory();
   }
 
   async function runEvaluation() {
@@ -407,8 +652,9 @@
     const model = state.ttsModel;
     const version = workspaceVersion;
     state.busy = true;
+    state.inspected = null;
     state.runError = "";
-    renderQueue(); renderControls(); renderResult();
+    renderQueue(); renderControls(); renderResult(); renderAuxiliary();
     try {
       const data = await api("/api/runs", {
         method: "POST", headers: {"Content-Type": "application/json"},
@@ -416,7 +662,9 @@
       }, mode === "live" ? 240000 : 15000);
       if (version !== workspaceVersion) return;
       const validated = validateRun(data, item.id, mode, model);
-      state.runs.set(runKey(item.id, mode, model), {data: validated, timestamp: new Date().toISOString()});
+      const record = sessionRecord(validated);
+      state.runs.set(runKey(item.id, mode, model), record);
+      state.sessionRuns.set(record.key, record);
     } catch (err) {
       if (version !== workspaceVersion) return;
       if (session.required && err.status === 401) { expireSession(); return; }
@@ -426,18 +674,18 @@
     } finally {
       if (version === workspaceVersion) {
         state.busy = false;
-        renderQueue(); renderControls(); renderResult();
+        renderQueue(); renderControls(); renderResult(); renderAuxiliary();
       }
     }
   }
 
   function exportReport() {
-    const run = currentRun();
+    const run = viewedRun();
     if (!run || state.busy) return;
     const blob = new Blob([JSON.stringify({
-      ...run.data, recorded_at: run.timestamp,
+      ...run.data, recorded_at: run.timestamp, evidence_source: run.source === "history" ? "saved transcript-only history" : "current session",
       evidence_type: run.data.mode === "fixture" ? "synthetic fixture; not an actual model result" : "live API response",
-      note: "Audio URL refers to a server artifact; availability depends on the originating workbench.",
+      note: run.source === "history" ? "Audio and provider request IDs are not retained in saved history." : "Audio URL refers to a server artifact; availability depends on the originating workbench.",
     }, null, 2)], {type: "application/json"});
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -448,12 +696,13 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  refs.filter.addEventListener("change", () => { renderQueue(); renderCase(); renderResult(); renderControls(); });
-  refs.search.addEventListener("input", () => { renderQueue(); renderCase(); renderResult(); renderControls(); });
+  refs.filter.addEventListener("change", () => { state.inspected = null; renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary(); });
+  refs.search.addEventListener("input", () => { state.inspected = null; renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary(); });
   refs.retry.addEventListener("click", refresh);
   refs.modeSwitch.addEventListener("change", (evt) => {
     if (evt.target.name !== "mode" || state.busy) return;
     state.mode = evt.target.value;
+    state.inspected = null;
     synchronizeModel();
     state.runError = "";
     renderResult(); renderControls();
@@ -463,9 +712,15 @@
     const model = evt.target.value;
     if (model !== "flash" && (model !== "pro" || !state.proAvailable)) return;
     state.ttsModel = model;
+    state.inspected = null;
     state.runError = "";
     renderResult(); renderControls();
   });
+  refs.compareFlash.addEventListener("change", () => { state.compareFlash = refs.compareFlash.value; state.compareTouched = true; renderComparison(); });
+  refs.comparePro.addEventListener("change", () => { state.comparePro = refs.comparePro.value; state.compareTouched = true; renderComparison(); });
+  refs.historyRefresh.addEventListener("click", loadHistory);
+  refs.historyScope.addEventListener("change", renderHistory);
+  refs.returnCurrent.addEventListener("click", () => { state.inspected = null; renderResult(); renderControls(); refs.evidenceHeading.focus({preventScroll:true}); });
   refs.run.addEventListener("click", runEvaluation);
   refs.export.addEventListener("click", exportReport);
   refs.audio.addEventListener("error", () => {
@@ -488,13 +743,24 @@
     state.casesError = "";
     state.runError = "";
     state.runs.clear();
+    state.sessionRuns.clear();
+    state.savedRuns = [];
+    state.historyLoading = false;
+    state.historyReady = false;
+    state.historyError = "";
+    state.inspected = null;
+    state.compareCase = null;
+    state.compareFlash = "";
+    state.comparePro = "";
+    state.compareTouched = false;
+    refs.historyScope.value = "all";
     refs.search.value = "";
     const all = element("option", "", "All languages");
     all.value = "";
     refs.filter.replaceChildren(all);
     refs.modeSwitch.querySelector('input[value="fixture"]').checked = true;
     clearAudio();
-    renderQueue(); renderCase(); renderResult(); renderControls();
+    renderQueue(); renderCase(); renderResult(); renderControls(); renderAuxiliary();
   }
 
   function setNotice(message) {
@@ -503,6 +769,7 @@
   }
 
   function showView(view) {
+    if (view !== "signin") { product.password.value = ""; setPasswordVisibility(false); }
     product.landing.hidden = view !== "home";
     product.signin.hidden = view !== "signin";
     product.workspace.hidden = view !== "workspace";
@@ -517,15 +784,21 @@
       : view === "signin" ? "Workspace access | SvaraTrace" : "SvaraTrace | Voice evaluation workbench";
   }
 
-  function signinMessage(text = "") {
+  function signinMessage(text = "", invalid = false) {
     product.signinError.textContent = text;
     product.signinError.hidden = !text;
+    product.password.setAttribute("aria-invalid", invalid ? "true" : "false");
+  }
+  function setPasswordVisibility(visible) {
+    product.password.type = visible ? "text" : "password";
+    product.passwordToggle.textContent = visible ? "Hide" : "Show";
+    product.passwordToggle.setAttribute("aria-label", visible ? "Hide password" : "Show password");
   }
 
   function renderSignin({ checking = false, unavailable = false, preview = false } = {}) {
     product.previewContinue.hidden = !preview;
     if (preview) {
-      product.signinTitle.textContent = "Sign in to the workbench";
+      product.signinTitle.textContent = "Sign in to your workspace."
       product.signinStatus.textContent = "Sign-in design preview. Authentication is inactive in this offline file.";
       product.signinForm.hidden = false;
       product.retry.hidden = true;
@@ -540,13 +813,16 @@
       product.signinForm.hidden = true;
       product.retry.hidden = false;
     } else {
-      product.signinTitle.textContent = "Sign in to the workbench";
+      product.signinTitle.textContent = "Sign in to your workspace."
       product.signinStatus.textContent = "This workspace is protected by an operator-configured password.";
       product.signinForm.hidden = false;
       product.retry.hidden = true;
     }
     product.signinSubmit.disabled = session.signing || preview;
     product.password.disabled = session.signing || preview;
+    product.passwordToggle.disabled = session.signing || preview;
+    product.signinForm.setAttribute("aria-busy", session.signing ? "true" : "false");
+    product.signinSubmit.firstChild.textContent = session.signing ? "Signing in… " : "Sign in ";
   }
 
   function validateSession(data) {
@@ -640,6 +916,7 @@
     if (!password) return;
     const version = routeVersion;
     session.signing = true;
+    setPasswordVisibility(false);
     signinMessage("");
     renderSignin();
     try {
@@ -657,10 +934,11 @@
       product.password.value = "";
       signinMessage(err.status === 401 ? "Incorrect workspace password. Try again."
         : err.status === 429 ? "Too many attempts. Wait before trying again."
-        : "Sign-in could not be verified. Check the server and retry.");
+        : "Sign-in could not be verified. Check the server and retry.", err.status === 401);
     } finally {
       session.signing = false;
       renderSignin();
+      if (!product.signin.hidden && product.password.getAttribute("aria-invalid") === "true") product.password.focus({ preventScroll: true });
       product.signout.disabled = false;
     }
   }
@@ -690,6 +968,12 @@
 
   product.previewNotice.hidden = !isPreview;
   if (isPreview) product.heroOpen.firstChild.textContent = "Open fixture preview ";
+  product.passwordToggle.addEventListener("click", () => {
+    if (product.password.disabled || session.signing || isPreview) return;
+    setPasswordVisibility(product.password.type !== "text");
+    product.password.focus({ preventScroll:true });
+  });
+  product.password.addEventListener("input", () => signinMessage(""));
   product.signinForm.addEventListener("submit", signIn);
   product.signout.addEventListener("click", signOut);
   product.retry.addEventListener("click", route);

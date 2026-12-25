@@ -15,8 +15,6 @@
     <div class="shell header-inner">
       <a class="brand" href="#home" aria-label="SvaraTrace home">
         <span class="brand-wordmark">Svara<span>Trace</span></span>
-        <span class="brand-divider" aria-hidden="true"></span>
-        <span class="brand-subtitle">Speech QA</span>
       </a>
       <nav class="product-nav" aria-label="Product navigation">
         <a href="#home" id="nav-home" aria-current="page">Overview</a>
@@ -39,7 +37,7 @@
           <a href="#workspace" id="hero-open" class="primary-button">Open workbench <span aria-hidden="true">→</span></a>
           <a href="#how-it-works" class="hero-link">See how it works <span aria-hidden="true">↓</span></a>
         </div>
-        <p class="hero-footnote">Designed for deterministic checks, accountable results and human review.</p>
+        <p class="hero-footnote">Start with fixtures to test the evaluator. Live runs use your configured Sarvam credits; results are never simulated.</p>
       </div>
       <div class="hero-specimen" aria-label="Illustrative speech test workflow">
         <div class="specimen-top"><span>Evaluation workflow</span><span>Illustrative example</span></div>
@@ -73,8 +71,9 @@
   <main id="signin" class="shell signin-view" aria-labelledby="signin-title" hidden>
     <div class="signin-copy">
       <span class="signin-context">SvaraTrace / Workspace</span>
-      <h1 id="signin-title">Sign in to the workbench</h1>
-      <p>Access the speech evaluation workspace, run configured tests and inspect the resulting evidence.</p>
+      <h1 id="signin-title">Sign in to your workspace.</h1>
+      <p>Review completed speech evaluations, run configured model tests, and inspect reproducible evidence from one secure workspace.</p>
+      <ul class="signin-facts" aria-label="Workspace controls"><li>Operator-configured access</li><li>Model credentials remain server-side</li><li>Fixture and live results clearly separated</li></ul>
       <a class="hero-link" href="#home">← Back to overview</a>
     </div>
     <section class="signin-panel" aria-labelledby="signin-form-heading">
@@ -83,7 +82,7 @@
       <p class="notice error signin-error" id="signin-error" role="alert" hidden></p>
       <form id="signin-form" hidden>
         <label for="workspace-password">Workspace password</label>
-        <input type="password" id="workspace-password" name="password" autocomplete="current-password" required aria-describedby="signin-help">
+        <div class="password-field"><input type="password" id="workspace-password" name="password" autocomplete="current-password" spellcheck="false" required aria-describedby="signin-help signin-error" placeholder="Enter workspace password"><button type="button" id="password-toggle" aria-label="Show password" aria-controls="workspace-password">Show</button></div>
         <p class="signin-hint" id="signin-help">Use the password provided by this workspace’s operator. Never share API credentials here.</p>
         <button class="primary-button signin-submit" id="signin-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
       </form>
@@ -158,10 +157,11 @@
         </div>
         <div id="run-error" class="notice error" role="alert" hidden></div>
         <div class="result-divider"></div>
-        <div class="results-heading">
-          <div class="result-title"><p class="overline">OBSERVATION</p><h2>Run evidence</h2></div>
-          <button type="button" id="export-button" class="secondary-button" disabled><span aria-hidden="true">↓</span> Export report</button>
+        <div class="results-heading" id="evidence-heading" tabindex="-1">
+          <div class="result-title"><p class="overline">OBSERVATION</p><h2 id="result-heading">Run evidence</h2></div>
+          <div class="result-actions"><button type="button" id="return-current" class="secondary-button" hidden>Back to current</button><button type="button" id="export-button" class="secondary-button" disabled><span aria-hidden="true">↓</span> Export report</button></div>
         </div>
+        <p id="inspected-run-note" class="inspected-run-note" role="status" hidden></p>
         <div id="result-state" class="result-state" role="status">
           <div class="empty-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <div><h3 id="result-state-title">No run yet</h3><p id="result-state-copy">Run a selected case to inspect transcript and entity accuracy.</p></div>
@@ -195,8 +195,30 @@
             <div class="section-heading"><h3 id="notes-heading">Engine notes</h3></div><ul id="run-notes" class="run-notes"></ul>
           </section>
         </div>
+        <section class="compare-section" aria-labelledby="compare-heading">
+          <div class="compare-heading"><div><h2 id="compare-heading">Compare Flash &amp; Pro</h2><p>Inspect completed live runs for the selected case. No model call is started here.</p></div></div>
+          <p id="compare-state" class="compare-state" role="status">Run both models on the same reference and voice to compare evidence.</p>
+          <div class="compare-selectors">
+            <label for="compare-flash">Flash run<select id="compare-flash" disabled><option value="">No completed live Flash run</option></select></label>
+            <label for="compare-pro">Pro run<select id="compare-pro" disabled><option value="">No completed live Pro run</option></select></label>
+          </div>
+          <div id="compare-result" hidden>
+            <div class="compare-reference"><h3>Shared spoken reference</h3><p id="compare-reference-text" dir="auto"></p><p id="compare-speaker"></p></div>
+            <div class="compare-grid" id="compare-grid"></div>
+            <p id="compare-difference" class="compare-difference"></p>
+            <p class="fine-print">A pair of completed runs is evidence for this case, not a general model benchmark. Latency can vary; STT mismatches do not establish TTS faults.</p>
+          </div>
+          <details class="listening-guide"><summary>Manual listening guide</summary><p>Listen to playable current-session audio and compare pronunciation of names and numbers, pause placement, language switching, and expected expression. Treat these as human observations, not ASR metrics or automated emotion scores.</p></details>
+        </section>
       </section>
     </div>
+    <section class="history-panel" id="run-history" aria-labelledby="history-heading">
+      <div class="history-heading"><div><p class="overline">EVIDENCE LOG</p><h2 id="history-heading">Run history</h2><p>Inspect completed evaluations; saved runs retain transcript evidence, not audio.</p></div><div class="history-controls"><label for="history-scope">Show<select id="history-scope"><option value="all">All cases</option><option value="selected">Selected case</option></select></label><button id="history-refresh" class="secondary-button" type="button">Refresh history</button></div></div>
+      <p class="history-status" id="history-status" role="status">Loading run history…</p>
+      <div class="history-scroll" id="history-scroll" tabindex="0" role="region" aria-label="Scrollable run history table" hidden>
+        <table class="history-table"><caption class="sr-only">Completed evaluations, newest first</caption><thead><tr><th scope="col">Completed</th><th scope="col">Case</th><th scope="col">Mode / model</th><th scope="col">WER</th><th scope="col">Entities</th><th scope="col">Evidence</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody id="history-rows"></tbody></table>
+      </div>
+    </section>
     <footer class="footer">
       <span>SvaraTrace <span aria-hidden="true">·</span> Reproducible speech evaluation</span>
       <span>Fixture runs are demonstrations, not model benchmarks.</span>
