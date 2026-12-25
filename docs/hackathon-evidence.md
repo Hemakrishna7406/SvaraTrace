@@ -91,6 +91,50 @@ This is a **formatting and evaluation rough edge**, not confirmed speech mispron
 
 **Scope:** one case per language and model; no claim about general accuracy, naturalness, or which component caused the discrepancy. Native-speaker review and repeated cases are planned. We can provide more private, redacted details if the organizers request them through an authorized channel.
 
+## Five distinct social post drafts — review and publish individually
+
+Use only the updates you actually want to share; each is a different verified project milestone. No post or link has been submitted. Adjust to your own voice, retain the event tags, and add the actual published link on the hackathon wall. Keep any optional screenshots redacted and do not upload restricted preview audio.
+
+**1. 11-language benchmark**
+
+```text
+Day 1: SvaraTrace completed 22 live round trips across 11 native-language cases and Flash/Pro. Both averaged 7.49% case WER and 25/28 exact entities. Smoke test, not a ranking.
+https://github.com/Hemakrishna7406/SvaraTrace
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+```
+
+**2. Matched models and limits**
+
+```text
+Flash vs Pro: Saaras transcripts were identical across 11 paired cases. Mean round-trip latency: 981 ms vs 1,246 ms. One run/language cannot rank synthesis speed or naturalness.
+https://github.com/Hemakrishna7406/SvaraTrace
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+```
+
+**3. Formatting observation**
+
+```text
+Exact-match edge case: Dr Rao → Doctor Rao, 4 PM → four p.m., Malayalam 8 → എട്ട്. Both models returned the same transcripts. Normalize formatting separately from pronunciation.
+https://github.com/Hemakrishna7406/SvaraTrace
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+```
+
+**4. Synthetic Voice Agents evidence**
+
+```text
+SvaraTrace imported an existing synthetic Voice Agents test at version 2: provider judge 1/1 complete, 1/1 passed. Read-only, no new simulation or phone call. Not an independent score.
+https://github.com/Hemakrishna7406/SvaraTrace
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+```
+
+**5. Open-source reproducibility**
+
+```text
+Open-source SvaraTrace has 84 synthetic cases across 11 language codes, including code-mixes. Fixture mode makes no API calls. README: local setup, scorer tests and opt-in live use.
+https://github.com/Hemakrishna7406/SvaraTrace
+@SarvamAI @SarvamForDevs #SarvamYearEndHackathon
+```
+
 ## Leaderboard and final submission checklist
 
 Rules checked on the current [official event page](https://www.sarvam.ai/year-end-hackathon), [FAQ](https://www.sarvam.ai/year-end-hackathon/faq) and [hackathon wall](https://www.sarvam.ai/year-end-hackathon/wall), 25 Dec 2026. The active site supersedes earlier cached point descriptions. The leaderboard is only 10% of the final score; judging accounts for the other 90%.
