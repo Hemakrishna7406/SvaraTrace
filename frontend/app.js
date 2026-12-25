@@ -14,7 +14,7 @@
     targets: $("case-targets"), targetList: $("target-list"), modeSwitch: $("mode-switch"),
     live: $("live-mode"), modeNote: $("mode-note"), run: $("run-button"),
     runLabel: $("run-label"), runIcon: $("run-icon"), runError: $("run-error"),
-    resultState: $("result-state"), resultStateTitle: $("result-state-title"),
+    announcement: $("run-announcement"), resultState: $("result-state"), resultStateTitle: $("result-state-title"),
     resultStateCopy: $("result-state-copy"), result: $("result"), export: $("export-button"),
     resultMode: $("result-mode"), resultModel: $("result-model"), resultTime: $("result-time"),
     wer: $("metric-wer"), entities: $("metric-entities"), latency: $("metric-latency"),
@@ -94,6 +94,7 @@
   }
 
   function currentCase() { return state.cases.find((item) => item.id === state.selected) ?? null; }
+  function languageTag(language) { return ({Tamil:"ta", Hindi:"hi", English:"en"})[language] ?? ""; }
   function runKey(caseId, mode) { return JSON.stringify([caseId, mode]); }
   function currentRun() { return state.selected ? state.runs.get(runKey(state.selected, state.mode)) : undefined; }
   function filterCases() {
@@ -125,8 +126,12 @@
         element("span", "case-label", item.language), element("span", "case-key", item.id),
         element("span", "case-preview", item.text)
       );
-      if (["fixture", "live"].some((mode) => state.runs.has(runKey(item.id, mode)))) {
-        button.append(element("span", "case-complete", "✓ Evidence available"));
+      button.lastElementChild.lang = languageTag(item.language);
+      const hasFixture = state.runs.has(runKey(item.id, "fixture"));
+      const hasLive = state.runs.has(runKey(item.id, "live"));
+      if (hasFixture || hasLive) {
+        button.append(element("span", "case-complete", hasFixture && hasLive
+          ? "Fixture and live evaluated" : hasLive ? "Live evaluated" : "Fixture evaluated"));
       }
       button.addEventListener("click", () => {
         state.selected = item.id;
@@ -144,12 +149,13 @@
 
   function renderCase() {
     const item = currentCase();
-    refs.heading.textContent = state.loading ? "Loading test suite…" : item ? "Evaluate speech" : "No case selected";
-    refs.language.textContent = item ? item.language : "";
+    refs.heading.textContent = state.loading ? "Loading test suite…" : item ? `${item.language} case` : "No case selected";
+    refs.language.textContent = item ? (item.entities.length ? `${item.entities.length} critical ${item.entities.length === 1 ? "entity" : "entities"} defined` : "No critical entities defined") : "";
     refs.caseId.hidden = !item;
     refs.caseId.textContent = item?.id ?? "";
     refs.text.textContent = item?.text ?? "Select a test case from the queue to begin.";
     refs.text.dir = "auto";
+    refs.text.lang = languageTag(item?.language);
     refs.targets.hidden = !item?.entities.length;
     refs.targetList.replaceChildren(...(item?.entities ?? []).map((entity) => element("li", "", entity)));
   }
@@ -162,7 +168,7 @@
     refs.live.title = state.liveAvailable ? "" : "Live API is not configured on this server.";
     refs.run.disabled = state.loading || state.busy || !currentCase() || (state.mode === "live" && !state.liveAvailable);
     refs.runLabel.textContent = state.busy ? "Evaluating…" : "Run evaluation";
-    refs.runIcon.textContent = state.busy ? "…" : "▶";
+    refs.runIcon.textContent = state.busy ? "…" : "→";
     refs.modeNote.textContent = state.mode === "live" ? "Uses configured Sarvam API credits" : "Synthetic fixture · no API credits used";
     refs.runError.hidden = !state.runError;
     refs.runError.textContent = state.runError;
@@ -216,13 +222,15 @@
     refs.latency.textContent = data.latency_ms != null ? (data.latency_ms < 1000
       ? `${Math.round(data.latency_ms)} ms` : `${(data.latency_ms / 1000).toFixed(2)} s`) : "—";
     renderAudio(data.audio_url, data.mode);
+    refs.resultReference.lang = languageTag(currentCase()?.language);
+    refs.resultTranscript.lang = languageTag(currentCase()?.language);
     renderDiff(data.reference, data.transcript);
     refs.entitySummary.textContent = data.entity_checks.length
-      ? `${matched} matched · ${data.entity_checks.length - matched} missing` : "Not evaluated";
+      ? `${matched} passed · ${data.entity_checks.length - matched} failed` : "Not evaluated";
     refs.entityChecks.replaceChildren(...(data.entity_checks.length
       ? data.entity_checks.map((check) => {
           const li = element("li");
-          li.append(element("span", "", check.entity), element("span", check.matched ? "entity-pass" : "entity-fail", check.matched ? "✓ Matched" : "× Missing"));
+          li.append(element("span", "", check.entity), element("span", check.matched ? "entity-pass" : "entity-fail", check.matched ? "✓ Pass: matched" : "× Fail: missing"));
           return li;
         })
       : [element("li", "", "This case has no critical entities.")]));
@@ -332,6 +340,7 @@
     const mode = state.mode;
     state.busy = true;
     state.runError = "";
+    refs.announcement.textContent = `Running ${mode} evaluation for ${item.id}.`;
     renderQueue(); renderControls(); renderResult();
     try {
       const data = await api("/api/runs", {
@@ -340,8 +349,10 @@
       }, 120000);
       const validated = validateRun(data, item.id, mode);
       state.runs.set(runKey(item.id, mode), {data: validated, timestamp: new Date().toISOString()});
+      refs.announcement.textContent = `${mode === "fixture" ? "Fixture" : "Live"} evaluation completed for ${item.id}. Run evidence is available.`;
     } catch (err) {
       state.runError = err.message || "Evaluation failed. No new result was recorded.";
+      refs.announcement.textContent = `Evaluation failed for ${item.id}.`;
     } finally {
       state.busy = false;
       renderQueue(); renderControls(); renderResult();
@@ -367,6 +378,16 @@
 
   refs.filter.addEventListener("change", () => { renderQueue(); renderCase(); renderResult(); renderControls(); });
   refs.search.addEventListener("input", () => { renderQueue(); renderCase(); renderResult(); renderControls(); });
+  refs.caseList.addEventListener("keydown", (event) => {
+    if (state.busy || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+    const buttons = [...refs.caseList.querySelectorAll("button")];
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0 || !buttons.length) return;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+      : Math.max(0, Math.min(buttons.length - 1, index + (event.key === "ArrowUp" ? -1 : 1)));
+    event.preventDefault();
+    buttons[next].focus();
+  });
   refs.retry.addEventListener("click", refresh);
   refs.modeSwitch.addEventListener("change", (evt) => {
     if (evt.target.name !== "mode" || state.busy) return;

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="SvaraTrace — a reproducible workbench for Indian speech-model evaluation.">
-  <title>SvaraTrace | Voice evaluation workbench</title>
+  <meta name="description" content="SvaraTrace — reproducible speech model evaluation for Indian languages.">
+  <title>Speech evaluation · SvaraTrace</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
@@ -13,47 +13,47 @@
   <a class="skip" href="#workbench">Skip to workbench</a>
   <header class="header">
     <div class="shell header-inner">
-      <a class="brand" href="/" aria-label="SvaraTrace home">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span>SvaraTrace</span>
-        <span class="brand-divider" aria-hidden="true"></span>
-        <span class="brand-subtitle">Speech QA</span>
-      </a>
+      <a class="brand" href="/" aria-label="SvaraTrace home">Svara<span>Trace</span></a>
+      <span class="header-purpose">Speech quality workbench</span>
       <div class="connection" id="connection" role="status"><span class="status-dot" aria-hidden="true"></span><span id="connection-text">Connecting to workbench</span></div>
     </div>
   </header>
-  <main id="workbench" class="shell">
+  <main id="workbench" class="shell" tabindex="-1">
     <div class="intro">
-      <p class="eyebrow"><span aria-hidden="true">01</span> / MODEL EVALUATION</p>
-      <h1>Listen. Measure. Improve.</h1>
-      <p>Reproduce difficult speech cases, compare expected text with the transcript, and inspect the evidence.</p>
+      <div>
+        <h1>Speech evaluation</h1>
+        <p>Inspect synthesis and recognition evidence for Indian-language test cases.</p>
+      </div>
+      <span class="method-label">Text → Synthesis → Recognition</span>
     </div>
+
     <div class="workbench">
       <aside class="queue" aria-labelledby="queue-heading">
         <div class="queue-head">
-          <div><p class="overline">BENCHMARK</p><h2 id="queue-heading">Test cases</h2></div>
-          <span class="count" id="queue-count">—</span>
+          <h2 id="queue-heading">Case library</h2>
+          <span class="count"><span id="queue-count">—</span> total</span>
         </div>
         <div class="filter-row">
-          <label for="language-filter" class="sr-only">Filter by language</label>
+          <label for="language-filter">Language</label>
           <select id="language-filter" disabled><option value="">All languages</option></select>
-          <label for="case-search" class="sr-only">Search test cases</label>
-          <input id="case-search" type="search" placeholder="Search cases" autocomplete="off" disabled>
+          <label for="case-search">Search cases</label>
+          <input id="case-search" type="search" placeholder="ID, text or entity" autocomplete="off" disabled>
         </div>
         <p class="queue-status" id="queue-status" aria-live="polite">Loading test cases…</p>
         <ul id="case-list" class="case-list" aria-label="Available test cases"></ul>
-        <button id="retry-cases" class="text-button" type="button" hidden>Retry loading cases ↗</button>
+        <button id="retry-cases" class="text-button" type="button" hidden>Retry loading cases</button>
       </aside>
 
       <section class="evaluation" aria-labelledby="case-heading">
         <div class="case-toolbar">
           <div class="case-identity" aria-live="polite">
-            <p class="overline">SELECTED CASE</p>
+            <p class="section-caption">Selected test</p>
             <h2 id="case-heading">Loading test suite…</h2>
             <p id="case-language" class="case-language"></p>
           </div>
           <span class="case-id" id="case-id" hidden></span>
         </div>
+
         <section class="reference-panel" aria-labelledby="reference-heading">
           <h3 id="reference-heading">Input text</h3>
           <p class="input-text" id="case-text">Select a case to begin.</p>
@@ -61,6 +61,7 @@
             <span>Critical entities</span><ul id="target-list" class="tokens" aria-label="Critical entities"></ul>
           </div>
         </section>
+
         <div class="run-controls">
           <fieldset id="mode-switch" class="mode-switch">
             <legend>Run mode</legend>
@@ -70,24 +71,25 @@
             </div>
           </fieldset>
           <div class="run-action">
-            <p class="mode-note" id="mode-note">Synthetic fixture · no API credits used</p>
-            <button type="button" id="run-button" class="primary-button" disabled><span id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run evaluation</span></button>
+            <p class="mode-note" id="mode-note" aria-live="polite">Synthetic fixture · no API credits used</p>
+            <button type="button" id="run-button" class="primary-button" disabled><span id="run-label">Run evaluation</span><span id="run-icon" aria-hidden="true">→</span></button>
           </div>
         </div>
         <div id="run-error" class="notice error" role="alert" hidden></div>
-        <div class="result-divider"></div>
+
         <div class="results-heading">
-          <div class="result-title"><p class="overline">OBSERVATION</p><h2>Run evidence</h2></div>
-          <button type="button" id="export-button" class="secondary-button" disabled><span aria-hidden="true">↓</span> Export report</button>
+          <div class="result-title"><h2>Run evidence</h2><p>Review the result before reporting a model issue.</p></div>
+          <button type="button" id="export-button" class="secondary-button" disabled>Export JSON <span aria-hidden="true">↓</span></button>
         </div>
+        <p id="run-announcement" class="sr-only" aria-live="polite"></p>
         <div id="result-state" class="result-state" role="status">
-          <div class="empty-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-          <div><h3 id="result-state-title">No run yet</h3><p id="result-state-copy">Run a selected case to inspect transcript and entity accuracy.</p></div>
+          <h3 id="result-state-title">No run yet</h3>
+          <p id="result-state-copy">Run a selected case to inspect transcript and entity accuracy.</p>
         </div>
         <div id="result" hidden>
-          <div class="result-meta"><span id="result-mode" class="mode-badge"></span><span id="result-model"></span><span id="result-time"></span></div>
+          <div class="result-meta"><strong id="result-mode" class="mode-label"></strong><span id="result-model"></span><span id="result-time"></span></div>
           <dl class="metrics">
-            <div><dt>Word error rate</dt><dd id="metric-wer">—</dd><span class="metric-note">Transcription comparison</span></div>
+            <div><dt>Word error rate</dt><dd id="metric-wer">—</dd><span class="metric-note">Transcript comparison</span></div>
             <div><dt>Entities matched</dt><dd id="metric-entities">—</dd><span class="metric-note">Exact matching</span></div>
             <div><dt>Measured latency</dt><dd id="metric-latency">—</dd><span class="metric-note">Reported by engine</span></div>
           </dl>
@@ -99,10 +101,10 @@
           <section class="evidence-section" aria-labelledby="diff-heading">
             <div class="section-heading"><h3 id="diff-heading">Transcript comparison</h3><div class="diff-legend"><span class="legend-missing">− Missing</span><span class="legend-added">+ Added</span></div></div>
             <div class="comparison">
-              <div><h4>Expected <span>REFERENCE</span></h4><p class="transcript" id="result-reference" dir="auto"></p></div>
-              <div><h4>Observed <span>TRANSCRIPT</span></h4><p class="transcript" id="result-transcript" dir="auto"></p></div>
+              <div><h4>Expected <span>Reference</span></h4><p class="transcript" id="result-reference" dir="auto"></p></div>
+              <div><h4>Observed <span>Transcript</span></h4><p class="transcript" id="result-transcript" dir="auto"></p></div>
             </div>
-            <p class="fine-print">Highlights compare whitespace-separated tokens; the evaluator computes the reported WER. A transcript mismatch can originate from either synthesis or recognition. Listen before attributing failures.</p>
+            <p class="fine-print">Highlights compare whitespace-separated tokens; the evaluator computes the reported WER. A mismatch can originate from synthesis or recognition. Listen before attributing a failure.</p>
           </section>
           <section class="evidence-section" aria-labelledby="entities-heading">
             <div class="section-heading"><h3 id="entities-heading">Critical entities</h3><span class="section-note" id="entity-summary"></span></div>
@@ -115,8 +117,8 @@
       </section>
     </div>
     <footer class="footer">
-      <span>SvaraTrace <span aria-hidden="true">·</span> Reproducible speech evaluation</span>
-      <span>Fixture runs are demonstrations, not model benchmarks.</span>
+      <span>SvaraTrace / Reproducible speech evaluation</span>
+      <span>Fixture evidence is not an actual model benchmark.</span>
     </footer>
   </main>
 </body>
