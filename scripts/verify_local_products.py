@@ -227,7 +227,9 @@ def run_validation(client, report, *, model="pro", document_checks=1, confirm=in
                 require(result.get("source_language_code") == "ta-IN" and result.get("target_language_code") == "en-IN"
                         and isinstance(result.get("reference_translation"), str)
                         and isinstance(result.get("transcript_translation"), str), "Native translation pair was invalid.")
-                metrics = {"translated_reference": True, "translated_transcript": True}
+                metrics = {"reference_translation_returned": bool(result["reference_translation"].strip()),
+                           "transcript_translation_returned": bool(result["transcript_translation"].strip()),
+                           "empty_observed_no_second_translation_call": not bool(result["transcript_translation"].strip())}
             elif action == "prism":
                 meaning, critical = result.get("meaning_agreement", {}), result.get("critical_meaning", {})
                 require(meaning.get("choice") in {"equivalent","partial","different","uncertain"}
@@ -269,7 +271,7 @@ def run_validation(client, report, *, model="pro", document_checks=1, confirm=in
                 "Voice Agents execution counters were inconsistent.")
         add(rows, stage, status, "Sarvam Voice Agents", {"executions": total, "completed": completed, "provider_pass": passed})
         print(status + ":", stage)
-        report["status"] = "completed" if all(row["outcome"] == "completed" for row in rows) else "completed_with_pending_or_degraded"
+        report["status"] = "completed" if all(row["outcome"] == "completed" for row in rows) else "completed_with_noncompleted_results"
     except ValidationStop as exc:
         report["status"] = "stopped"
         report["stopped_at"] = stage
@@ -323,8 +325,10 @@ def main(argv=None):
             handle = args.document_handle
             result = read_status(client, handle, args.document_checks)
             status, metrics = document_summary(result)
+            if status in {"completed", "partially_completed"}:
+                require("fields_total" in metrics, "Completed document job has no validated field evidence.")
             add(report["results"], "Document AI", status, "sarvam-vision-v1", metrics)
-            report["status"] = "completed" if status == "completed" else "completed_with_pending_or_degraded"
+            report["status"] = "completed" if status == "completed" else "completed_with_noncompleted_results"
             if status in {"completed","partially_completed","failed","rejected","cancelled"}:
                 handle = None
         else:
