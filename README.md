@@ -16,7 +16,24 @@ SvaraTrace turns curated text-to-speech cases into inspectable, reproducible evi
 - Optional saved-live-evidence advisory actions: Sarvam 105B lexical triage, Sarvam Translate native-script English review, Sarvam Prism typed semantic review, and Dictate same-audio raw/finished lexical review. All are explicit opt-in, separate provider calls and never change original deterministic metrics.
 - Optional synthetic Document AI field extraction and read-only import of an existing configured synthetic Voice Agents test run. These are separate product suites, not fabricated speech results.
 
-**Evidence limits:** This corpus is synthetic, with native-speaker review and per-language live validation pending. The public Flash/Saaras REST language intersection does **not** establish Pro preview support, voice compatibility, or model quality for every language. Pro candidates must be tested individually after access is granted. Tagged expression cases require human listening; emotion/naturalness is not measured by WER. TTS→ASR discrepancies can originate in either model or script/number formatting; listen before attributing a failure to TTS. There are no generalized quality, cost, performance or production-release claims.
+## Verified live evidence — 25 December 2026
+
+A local, opt-in smoke exercise completed **22 of 22 live round-trip evaluations**: one curated native-language case per model across all 11 shared languages (11 matched lexical pairs). Both models used the same case reference and controlled speech settings; Saaras v4 performed the transcription.
+
+| Measured on this sample | Bulbul v4 Flash → Saaras v4 | Bulbul v4 Pro → Saaras v4 |
+| --- | ---: | ---: |
+| Completed live cases | 11/11 | 11/11 |
+| Mean per-case WER (unweighted) | 7.49% | 7.49% |
+| Exact critical entities matched | 25/28 | 25/28 |
+| Mean observed round-trip latency | 981 ms | 1,246 ms |
+
+The paired transcripts were identical for these 11 cases. English number-word and abbreviation formatting and a Malayalam numeric lexical mismatch contributed to exact-match errors; these are **round-trip lexical observations**, not established TTS pronunciation failures. An earlier separate Tanglish live case also completed with Pro (0.0% WER, 2/2 entities, about 1.14 s). It is excluded from the table.
+
+**Voice Agents:** a separate real read-only import completed for one pre-existing synthetic simulated test at committed app version 2; the provider judge reported 1/1 completed and 1/1 passed. SvaraTrace did not launch a simulation, real telephone call or external tool action during import; the imported test contained synthetic data only. This is a provider AI judge verdict, not an independent SvaraTrace accuracy score.
+
+The remaining optional product adapters are implemented and mock-tested, **not yet live-verified**. See [verified benchmark evidence, limitations and demonstration checklist](docs/hackathon-evidence.md).
+
+**Evidence limits:** Cases use synthetic prompts; native-speaker and expression listening review remain pending. The 11-language sample is evidence that these particular requests completed, not proof of all 84 cases, all speakers, code-mixes or general Pro eligibility. One observation per language and model is too small for general accuracy or speed claims, and does not satisfy the broader live regression gate. Emotion/naturalness is not measured by WER. TTS→ASR discrepancies can originate in either model or script/number formatting; listen before attributing a failure to TTS. No production-release claim is made.
 
 ## Quickstart
 
