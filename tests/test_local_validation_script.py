@@ -81,7 +81,7 @@ class LocalScriptTests(unittest.TestCase):
         self.assertEqual(posts,["/api/runs",*[f"/api/runs/{RUN}/advisory/{a}" for a in ("analysis","translation","prism","dictate")],
                                "/api/suites/document/submit",f"/api/suites/document/{HANDLE}/status",
                                "/api/suites/voice-agents/import"])
-        self.assertEqual(report["status"],"completed_with_pending_or_degraded")
+        self.assertEqual(report["status"],"completed_with_noncompleted_results")
         self.assertEqual(report["results"][0]["metrics"]["wer"],0.125)
         self.assertEqual(len(report["results"]),7)
         rendered=json.dumps(report)
