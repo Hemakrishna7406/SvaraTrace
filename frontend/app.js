@@ -7,7 +7,7 @@
     loading: true, busy: false, casesError: "", runError: "", runs: new Map(),
     sessionRuns: new Map(), savedRuns: [], historyLoading: false, historyError: "", historyReady: false,
     advisoryAvailable: {}, advisoryRecords: new Map(), advisorySelected: new Map(), advisoryBusy: null,
-    suites: null, suiteBusy: null, documentJob: null, voiceResult: null, suiteErrors: {},
+    suites: null, suiteBusy: {document:null, voice:null}, suiteCatalogLoading: false, documentUncertain: false, documentJob: null, voiceResult: null, suiteErrors: {},
     inspected: null, compareCase: null, compareFlash: "", comparePro: "", compareTouched: false,
   };
   const isPreview = window.__SVARATRACE_PREVIEW__ === true;
@@ -51,6 +51,7 @@
     notesSection: $("run-notes-section"), notes: $("run-notes"),
     advisorySection: $("advisory-section"), advisoryStatus: $("advisory-status"), advisoryResult: $("advisory-result"),
     advisoryButtons: { analysis: $("advisory-analysis"), translation: $("advisory-translation"), prism: $("advisory-prism"), dictate: $("advisory-dictate") },
+    suiteRefresh: $("suite-refresh"), suiteCatalogStatus: $("suite-catalog-status"), documentExpected: $("document-expected"), documentCost: $("document-cost"), documentStepSubmit: $("document-step-submit"), documentStepStatus: $("document-step-status"), documentStepResults: $("document-step-results"), voiceStepImport: $("voice-step-import"), voiceStepResults: $("voice-step-results"),
     documentConfig: $("document-config"), documentCase: $("document-case"), documentSubmit: $("document-submit"), documentStatus: $("document-status"), documentMessage: $("document-message"), documentResult: $("document-result"),
     voiceConfig: $("voice-config"), voiceCase: $("voice-case"), voiceImport: $("voice-import"), voiceMessage: $("voice-message"), voiceResult: $("voice-result"),
   };
@@ -795,96 +796,297 @@
   }
 
 
-  function documentTerminal(status) {
-    return ["completed", "partially_completed", "failed", "rejected", "cancelled"].includes(String(status || "").toLowerCase());
+  const DOC_STATES = ["pending", "running", "completed", "partially_completed", "failed", "rejected"];
+  const VOICE_STATES = ["created", "running", "completed", "failed"];
+  const FIELD_LABELS = {invoice_number: "Invoice number", invoice_date: "Invoice date", buyer: "Buyer", total_inr: "Total (INR)"};
+  let displayedDocument = null, displayedVoice = null, displayedExpected = null;
+
+  function documentResolved(job) {
+    return !!job && (["failed", "rejected"].includes(job.status) ||
+      (["completed", "partially_completed"].includes(job.status) && Array.isArray(job.fields)));
+  }
+
+  function validCatalog(data) {
+    if (!data || !["document", "voice_agents"].every(key =>
+      typeof data[key]?.available === "boolean" && typeof data[key]?.case?.title === "string"))
+      throw new Error("The server returned an invalid suite catalog.");
+    return data;
+  }
+
+  function suiteReadiness(suite) {
+    if (isPreview) return ["Preview only", "setup", "This preview cannot run provider product tests."];
+    if (state.suiteCatalogLoading) return ["Checking", "idle", "Checking server configuration…"];
+    if (state.suiteErrors.catalog) return ["Unavailable", "error", "Refresh configuration to retry the catalog request."];
+    if (!session.required || !session.authenticated) return ["Authentication required", "setup", "Configure workspace authentication and sign in to use provider product tests."];
+    if (!suite) return ["Checking", "idle", "Waiting for the product suite catalog."];
+    if (suite.available !== true) return ["Not enabled", "setup", "Enable this optional suite in the server configuration. No provider request was made."];
+    return ["Configured", "ready", "Server configuration is enabled. Provider access is checked only when you run the action."];
+  }
+
+  function setSuiteBadge(node, info) {
+    node.textContent = info[0];
+    node.dataset.state = info[1];
+  }
+
+  function setSuiteMessage(node, text, error = false) {
+    node.textContent = text;
+    node.dataset.state = error ? "error" : "idle";
+  }
+
+  function setSuiteStep(node, status) {
+    node.dataset.step = status;
+    if (status === "current") node.setAttribute("aria-current", "step");
+    else node.removeAttribute("aria-current");
+  }
+
+  function suiteStatusLabel(status) {
+    return ({pending:"Pending", running:"Running", completed:"Completed", partially_completed:"Partially completed",
+      failed:"Failed", rejected:"Rejected", created:"Created"})[status] || "Unknown";
+  }
+
+  function suiteStatStrip(values) {
+    const strip = element("dl", "suite-stat-strip");
+    for (const [label, value] of values) {
+      const cell = element("div");
+      cell.append(element("dt", "", label), element("dd", "", String(value)));
+      strip.append(cell);
+    }
+    return strip;
+  }
+
+  function renderDocumentResult(job) {
+    if (displayedDocument === job) return;
+    displayedDocument = job;
+    refs.documentResult.replaceChildren();
+    refs.documentResult.hidden = !job;
+    if (!job) return;
+    refs.documentResult.append(element("h4", "", "Document job evidence"),
+      element("p", "suite-result-meta", (job.model || "Sarvam Vision") + " · " + suiteStatusLabel(job.status)));
+    if (Array.isArray(job.fields)) {
+      refs.documentResult.append(suiteStatStrip([["Exact field matches", job.matched + " / " + job.total],
+        ["Pages processed", job.usage?.pages_processed ?? "Unavailable"], ["Job status", suiteStatusLabel(job.status)]]));
+      const wrap = element("div", "suite-field-table-wrap");
+      const table = element("table", "suite-field-table");
+      const thead = element("thead"), headings = element("tr"), tbody = element("tbody");
+      for (const label of ["Field", "Expected", "Observed", "Exact check", "Provider confidence"]) {
+        const th = element("th", "", label); th.setAttribute("scope", "col"); headings.append(th);
+      }
+      thead.append(headings);
+      for (const field of job.fields) {
+        const row = element("tr"), name = element("th", "", FIELD_LABELS[field.field] || field.field);
+        name.setAttribute("scope", "row");
+        row.append(name, element("td", "", String(field.expected)),
+          element("td", "", field.observed == null ? "Not found" : String(field.observed)),
+          element("td", field.matched ? "suite-match" : "suite-mismatch", field.matched ? "Match" : "Mismatch"),
+          element("td", "", Number.isFinite(field.confidence) ? (field.confidence * 100).toFixed(1) + "%" : "Unavailable"));
+        tbody.append(row);
+      }
+      table.append(thead, tbody); wrap.append(table); refs.documentResult.append(wrap);
+    } else refs.documentResult.append(element("p", "fine-print", documentResolved(job)
+      ? "The provider did not complete the extraction; no score is available."
+      : "No field comparison returned yet. Check this existing job."));
+    if (typeof job.note === "string") refs.documentResult.append(element("p", "fine-print", job.note));
+  }
+
+  function renderVoiceResult(voice) {
+    if (displayedVoice === voice) return;
+    displayedVoice = voice;
+    refs.voiceResult.replaceChildren();
+    refs.voiceResult.hidden = !voice;
+    if (!voice) return;
+    refs.voiceResult.append(element("h4", "", "Imported synthetic test evidence"),
+      element("p", "suite-result-meta", (voice.model || "Sarvam Voice Agents") + " · App version " + voice.app_version + " · " + suiteStatusLabel(voice.status)),
+      suiteStatStrip([["Completed executions", voice.completed_executions + " / " + voice.total_executions],
+        ["Provider pass count", voice.total_pass], ["Run status", suiteStatusLabel(voice.status)]]),
+      element("p", "fine-print", "Provider-reported simulated tests only. Judge verdicts are not an independent SvaraTrace score."));
+    if (!Array.isArray(voice.executions) || !voice.executions.length) {
+      refs.voiceResult.append(element("p", "fine-print", "No completed transcript or judge verdicts imported. Check the existing run later."));
+    } else {
+      for (const execution of voice.executions) {
+        const item = element("details", "suite-execution");
+        const verdicts = execution.verdicts;
+        const passed = verdicts.filter(v => v.verdict === "Pass").length;
+        const summary = element("summary", "", "Execution " + (execution.index + 1) + " · " + passed + " / " + verdicts.length + " provider verdicts passed");
+        item.open = execution.index === 0;
+        const content = element("div", "suite-execution-body");
+        const transcript = element("div"), grades = element("div");
+        transcript.append(element("h5", "", "Simulated conversation"));
+        grades.append(element("h5", "", "Provider judge verdicts"));
+        for (const turn of execution.turns) {
+          const row = element("div", "suite-turn"), copy = element("p", "", turn.content);
+          copy.dir = "auto";
+          row.append(element("strong", "", turn.role === "user" ? "Test user" : "Agent"), copy);
+          transcript.append(row);
+        }
+        for (const verdict of verdicts) {
+          const row = element("div", "suite-verdict"), head = element("div", "suite-verdict-heading");
+          head.append(element("strong", "", verdict.name),
+            element("span", verdict.verdict === "Pass" ? "suite-match" : "suite-mismatch", verdict.verdict));
+          row.append(head);
+          if (verdict.reasoning) { const reasoning = element("p", "", verdict.reasoning); reasoning.dir = "auto"; row.append(reasoning); }
+          grades.append(row);
+        }
+        content.append(transcript, grades); item.append(summary, content); refs.voiceResult.append(item);
+      }
+    }
+    if (typeof voice.note === "string") refs.voiceResult.append(element("p", "fine-print", voice.note));
   }
 
   function renderSuites() {
-    const documentSuite = state.suites?.document;
-    const voiceSuite = state.suites?.voice_agents;
-    const docEnabled = !isPreview && session.required && session.authenticated && documentSuite?.available === true;
-    const voiceEnabled = !isPreview && session.required && session.authenticated && voiceSuite?.available === true;
-    refs.documentConfig.textContent = docEnabled ? "Configured" : "Not configured";
-    refs.voiceConfig.textContent = voiceEnabled ? "Configured" : "Not configured";
-    const docCase = documentSuite?.case;
-    const voiceCase = voiceSuite?.case;
-    refs.documentCase.textContent = docCase ? (docCase.title || "Synthetic invoice") + " · Curated fields only; submitting may spend credits."
-      : "A curated synthetic document; no uploaded personal files.";
-    refs.voiceCase.textContent = voiceCase ? (voiceCase.title || "Configured synthetic test") + " · Read-only existing evidence; no call is made."
-      : "Import an existing configured synthetic test run only. No new agent or call is created.";
-    const job = state.documentJob;
-    const docPending = job?.job_handle && !documentTerminal(job.status);
-    refs.documentSubmit.disabled = !docEnabled || !!state.suiteBusy || !!docPending;
-    refs.documentStatus.disabled = !docEnabled || !!state.suiteBusy || !docPending;
-    refs.voiceImport.disabled = !voiceEnabled || !!state.suiteBusy;
-    refs.documentMessage.textContent = state.suiteBusy?.startsWith("document") ? "Request in progress…"
-      : state.suiteErrors.document || (job ? "Job status: " + job.status : docEnabled ? "Submit once, then check status explicitly." : "Enable Document AI and workspace auth in the server environment.");
-    refs.voiceMessage.textContent = state.suiteBusy === "voice-import" ? "Importing configured synthetic evidence…"
-      : state.suiteErrors.voice || (state.voiceResult ? "Imported status: " + state.voiceResult.status : voiceEnabled ? "Import is read-only." : "Configure a synthetic Voice Agents test import on the server.");
-    refs.documentResult.replaceChildren();
-    refs.documentResult.hidden = !job;
-    if (job) {
-      refs.documentResult.append(element("h4", "", "Document evidence · " + (job.model || "Sarvam Vision")));
-      if (Array.isArray(job.fields)) {
-        refs.documentResult.append(element("p", "", String(job.matched) + "/" + String(job.total) + " expected fields matched"));
-        for (const field of job.fields) {
-          const row = element("div", "advisory-difference");
-          row.append(element("h5", "", field.field), element("p", "", "Expected: " + String(field.expected ?? "—")),
-            element("p", "", "Observed: " + String(field.observed ?? "—")),
-            element("p", "fine-print", field.matched ? "Exact match" : "Mismatch"));
-          refs.documentResult.append(row);
-        }
+    const docSuite = state.suites?.document, voiceSuite = state.suites?.voice_agents;
+    const doc = suiteReadiness(docSuite), voice = suiteReadiness(voiceSuite);
+    const docEnabled = doc[1] === "ready", voiceEnabled = voice[1] === "ready";
+    setSuiteBadge(refs.documentConfig, doc); setSuiteBadge(refs.voiceConfig, voice);
+    refs.suiteRefresh.disabled = isPreview || state.suiteCatalogLoading || !!state.suiteBusy.document || !!state.suiteBusy.voice;
+    setSuiteMessage(refs.suiteCatalogStatus, state.suiteErrors.catalog
+      ? "Configuration could not be loaded. " + state.suiteErrors.catalog
+      : state.suiteCatalogLoading ? "Checking server configuration…" : isPreview ? "Provider actions are unavailable in the offline preview."
+      : "These suites are separate from speech benchmarks. Configuration does not confirm provider entitlement.", !!state.suiteErrors.catalog);
+    const docCase = docSuite?.case, voiceCase = voiceSuite?.case;
+    refs.documentCase.textContent = docCase?.input || "A single fictional invoice; no personal files or upload.";
+    refs.voiceCase.textContent = voiceCase?.input || "Read one existing, operator-approved synthetic test at its committed app version.";
+    const expected = docCase?.expected || null;
+    if (displayedExpected !== expected) {
+      displayedExpected = expected;
+      refs.documentExpected.replaceChildren();
+      refs.documentExpected.hidden = !expected;
+      if (expected) for (const [field, value] of Object.entries(expected)) {
+        const cell = element("div"); cell.append(element("dt", "", FIELD_LABELS[field] || field), element("dd", "", String(value)));
+        refs.documentExpected.append(cell);
       }
     }
-    const voice = state.voiceResult;
-    refs.voiceResult.replaceChildren();
-    refs.voiceResult.hidden = !voice;
-    if (voice) {
-      refs.voiceResult.append(element("h4", "", "Imported synthetic agent test"),
-        element("p", "fine-print", "Provider-reported simulation results, not real-world call evidence."));
-      if (Number.isFinite(voice.total_executions)) refs.voiceResult.append(element("p", "", "Completed " + String(voice.completed_executions) + "/" + voice.total_executions + " · Passed " + String(voice.total_pass)));
-      for (const execution of (Array.isArray(voice.executions) ? voice.executions : [])) {
-        const detail = element("div", "advisory-difference");
-        for (const turn of (Array.isArray(execution.turns) ? execution.turns : []))
-          detail.append(element("p", "", String(turn.role) + ": " + String(turn.content)));
-        for (const verdict of (Array.isArray(execution.verdicts) ? execution.verdicts : []))
-          detail.append(element("p", "fine-print", String(verdict.name) + " · " + String(verdict.verdict) + " · " + String(verdict.reasoning || "")));
-        refs.voiceResult.append(detail);
-      }
+    refs.documentCost.textContent = Number.isFinite(docCase?.estimated_cost_inr)
+      ? "Estimated submission cost ₹" + docCase.estimated_cost_inr.toFixed(2) + " (not a billing quote). Status checks do not create a new job."
+      : "Submitting the invoice may spend credits. Status checks do not create a new job.";
+
+    const job = state.documentJob, pending = !!job && !documentResolved(job);
+    const busyDoc = state.suiteBusy.document, busyVoice = state.suiteBusy.voice;
+    refs.documentSubmit.hidden = pending;
+    refs.documentSubmit.disabled = !docEnabled || !!busyDoc || pending || state.documentUncertain;
+    refs.documentSubmit.textContent = busyDoc === "document-submit" ? "Submitting invoice…" : job ? "Submit another invoice" : "Submit synthetic invoice";
+    refs.documentStatus.hidden = !pending;
+    refs.documentStatus.disabled = !docEnabled || !!busyDoc || !pending;
+    refs.documentStatus.textContent = busyDoc === "document-status" ? "Checking job…" : "Check existing job";
+    refs.voiceImport.disabled = !voiceEnabled || !!busyVoice;
+    refs.voiceImport.textContent = busyVoice ? "Importing evidence…" : state.voiceResult ? "Refresh imported evidence" : "Import test evidence";
+
+    setSuiteStep(refs.documentStepSubmit, job ? "done" : "current");
+    setSuiteStep(refs.documentStepStatus, job ? documentResolved(job) ? "done" : "current" : "idle");
+    setSuiteStep(refs.documentStepResults, job && Array.isArray(job.fields) ? "done" : "idle");
+    setSuiteStep(refs.voiceStepImport, state.voiceResult ? "done" : "current");
+    setSuiteStep(refs.voiceStepResults, state.voiceResult?.status === "completed" ? "done" : state.voiceResult ? "current" : "idle");
+    const docError = state.suiteErrors.document;
+    const voiceError = state.suiteErrors.voice;
+    setSuiteMessage(refs.documentMessage, busyDoc === "document-submit" ? "Submitting one synthetic extraction job…"
+      : busyDoc === "document-status" ? "Checking this existing job (no new submission)…"
+      : docError || (job ? documentResolved(job) ? "Job " + suiteStatusLabel(job.status).toLowerCase() + "."
+        : suiteStatusLabel(job.status) + ". Check this existing job; do not submit a duplicate."
+        : docEnabled ? "Submit once, then check the existing job for its results." : doc[2]), !!docError);
+    setSuiteMessage(refs.voiceMessage, busyVoice ? "Reading the configured synthetic test run…"
+      : voiceError || (state.voiceResult ? "Imported run " + suiteStatusLabel(state.voiceResult.status).toLowerCase() + "."
+        : voiceEnabled ? "Ready to read the configured run. This will not start a test." : voice[2]), !!voiceError);
+    renderDocumentResult(job); renderVoiceResult(state.voiceResult);
+  }
+
+  function validDocumentEvidence(data, previous, action) {
+    if (!data || !DOC_STATES.includes(data.status) || !/^[0-9a-f]{32}$/.test(data.job_handle || "") ||
+        typeof data.model !== "string" || (action === "document-status" && data.job_handle !== previous?.job_handle))
+      throw new Error("Document suite returned invalid or mismatched job evidence.");
+    if (action === "document-status" && ["completed", "partially_completed"].includes(data.status) && !Array.isArray(data.fields))
+      throw new Error("Document job completed without field evidence. Check the existing job again.");
+    if (data.fields !== undefined) {
+      if (!["completed", "partially_completed"].includes(data.status) || !Array.isArray(data.fields) || !data.fields.length
+          || !Number.isInteger(data.total) || data.total !== data.fields.length || !Number.isInteger(data.matched)
+          || data.matched !== data.fields.filter(field => field?.matched === true).length
+          || data.fields.some(field => !field || typeof field.field !== "string" || typeof field.matched !== "boolean"
+            || !Number.isFinite(field.confidence) || field.confidence < 0 || field.confidence > 1))
+        throw new Error("Document suite returned invalid field evidence.");
+    }
+    return data;
+  }
+
+  function validVoiceEvidence(data) {
+    if (!data || !VOICE_STATES.includes(data.status) || typeof data.model !== "string"
+        || !Number.isInteger(data.app_version) || data.app_version < 1
+        || ![data.total_executions, data.completed_executions, data.total_pass].every(n => Number.isInteger(n) && n >= 0 && n <= 20)
+        || data.total_executions < 1 || data.total_pass > data.completed_executions || data.completed_executions > data.total_executions)
+      throw new Error("Voice Agents returned invalid execution evidence.");
+    if (data.status === "completed" && (!Array.isArray(data.executions) || data.executions.length !== data.total_executions
+        || data.completed_executions !== data.total_executions
+        || data.executions.some(execution => !Number.isInteger(execution?.index) || !Array.isArray(execution.turns)
+          || !execution.turns.length || !Array.isArray(execution.verdicts) || !execution.verdicts.length
+          || execution.turns.some(turn => !["user", "assistant"].includes(turn?.role) || typeof turn.content !== "string")
+          || execution.verdicts.some(v => typeof v?.name !== "string" || !["Pass", "Fail"].includes(v.verdict) || typeof v.reasoning !== "string"))))
+      throw new Error("Voice Agents returned incomplete transcript or judge evidence.");
+    if (data.status !== "completed") return {...data, executions: []};
+    return data;
+  }
+
+  function acceptSuiteCatalog(result) {
+    state.suiteCatalogLoading = false;
+    if (isPreview) { state.suites = null; state.suiteErrors.catalog = ""; return; }
+    try {
+      if (result.status !== "fulfilled") throw result.reason;
+      state.suites = validCatalog(result.value);
+      state.suiteErrors.catalog = "";
+    } catch (err) {
+      state.suites = null;
+      state.suiteErrors.catalog = err?.message || "Could not load product suites.";
     }
   }
 
+  async function refreshSuiteCatalog() {
+    if (isPreview || state.suiteCatalogLoading || state.suiteBusy.document || state.suiteBusy.voice) return;
+    const version = workspaceVersion;
+    state.suiteCatalogLoading = true; state.suiteErrors.catalog = ""; renderSuites();
+    const [result] = await Promise.allSettled([api("/api/suites")]);
+    if (version !== workspaceVersion) return;
+    if (result.status === "rejected" && session.required && result.reason?.status === 401) { expireSession(); return; }
+    acceptSuiteCatalog(result); renderSuites();
+  }
+
   async function runSuite(action) {
-    if (isPreview || state.suiteBusy || !session.required || !session.authenticated) return;
-    const isDocument = action.startsWith("document");
-    const type = isDocument ? "document" : "voice";
-    if (isDocument ? state.suites?.document?.available !== true : state.suites?.voice_agents?.available !== true) return;
+    if (isPreview || !session.required || !session.authenticated || state.suiteCatalogLoading) return;
+    const isDocument = action.startsWith("document"), type = isDocument ? "document" : "voice";
+    if (state.suiteBusy[type] || (isDocument ? state.suites?.document?.available !== true : state.suites?.voice_agents?.available !== true)) return;
     let path = "/api/suites/voice-agents/import";
-    if (action === "document-submit") path = "/api/suites/document/submit";
+    if (action === "document-submit") {
+      if (state.documentUncertain || (state.documentJob && !documentResolved(state.documentJob))) return;
+      path = "/api/suites/document/submit";
+    }
     if (action === "document-status") {
-      if (!state.documentJob?.job_handle || documentTerminal(state.documentJob.status)) return;
+      if (!state.documentJob?.job_handle || documentResolved(state.documentJob)) return;
       path = "/api/suites/document/" + encodeURIComponent(state.documentJob.job_handle) + "/status";
     }
     const version = workspaceVersion;
-    state.suiteBusy = action;
-    state.suiteErrors[type] = "";
-    renderSuites();
+    const focusSubmit = action === "document-submit" && document.activeElement === refs.documentSubmit;
+    state.suiteBusy[type] = action; state.suiteErrors[type] = ""; renderSuites();
     try {
       const data = await api(path, {method: "POST"}, 180000);
       if (version !== workspaceVersion) return;
-      if (!data || typeof data.status !== "string") throw new Error("The suite did not return valid evidence.");
       if (isDocument) {
-        if (!/^[0-9a-f]{32}$/.test(data.job_handle || "")) throw new Error("Document suite returned an invalid handle.");
-        state.documentJob = data;
-      } else state.voiceResult = data;
+        state.documentJob = validDocumentEvidence(data, state.documentJob, action);
+        state.documentUncertain = false;
+      } else state.voiceResult = validVoiceEvidence(data);
     } catch (err) {
       if (version !== workspaceVersion) return;
       if (session.required && err.status === 401) { expireSession(); return; }
-      state.suiteErrors[type] = err.timedOut ? "Request timed out. Check provider state before retrying; an external job may exist." : err.message || "Suite request failed.";
+      if (action === "document-status" && err.status === 404) {
+        state.documentJob = null;
+        state.suiteErrors.document = "This job handle is no longer available on the server. Check the provider before starting a new extraction.";
+      } else if (action === "document-submit" && (err.timedOut || !err.status || err.status === 502 || err.status >= 500 && err.status !== 503)) {
+        state.documentUncertain = true;
+        state.suiteErrors.document = "Submission outcome is uncertain. A provider job may already exist; check the provider before retrying. This session will not submit a duplicate.";
+      } else {
+        state.suiteErrors[type] = err.timedOut
+          ? "Request timed out. Check this existing provider job or run again later." : err.message || "Suite request failed.";
+      }
     } finally {
       if (version === workspaceVersion) {
-        state.suiteBusy = null;
+        state.suiteBusy[type] = null;
         renderSuites();
+        if (focusSubmit && state.documentJob && !documentResolved(state.documentJob) &&
+            (document.activeElement === refs.documentSubmit || document.activeElement === document.body)) refs.documentStatus.focus({preventScroll:true});
       }
     }
   }
@@ -893,12 +1095,14 @@
     const version = workspaceVersion;
     state.loading = true;
     state.casesError = "";
+    state.suiteCatalogLoading = !isPreview; renderSuites();
     renderQueue(); renderCase(); renderControls(); renderAuxiliary();
     const [caseResponse, healthResponse, suiteResponse] = await Promise.allSettled([
       api("/api/cases").then(normalizeCases), api("/api/health"), isPreview ? Promise.resolve(null) : api("/api/suites"),
     ]);
     if (version !== workspaceVersion) return;
-    state.suites = suiteResponse.status === "fulfilled" ? suiteResponse.value : null;
+    if (suiteResponse.status === "rejected" && session.required && suiteResponse.reason?.status === 401) { expireSession(); return; }
+    acceptSuiteCatalog(suiteResponse);
     renderSuites();
     state.liveAvailable = !isPreview && healthResponse.status === "fulfilled" && healthResponse.value?.live_available === true;
     state.proAvailable = state.liveAvailable && healthResponse.value?.pro_available === true;
@@ -1026,6 +1230,7 @@
   refs.run.addEventListener("click", runEvaluation);
   refs.export.addEventListener("click", exportReport);
   for (const [action, button] of Object.entries(refs.advisoryButtons)) button.addEventListener("click", () => runAdvisory(action));
+  refs.suiteRefresh.addEventListener("click", refreshSuiteCatalog);
   refs.documentSubmit.addEventListener("click", () => runSuite("document-submit"));
   refs.documentStatus.addEventListener("click", () => runSuite("document-status"));
   refs.voiceImport.addEventListener("click", () => runSuite("voice-import"));
@@ -1050,7 +1255,9 @@
     state.advisorySelected.clear();
     state.advisoryBusy = null;
     state.suites = null;
-    state.suiteBusy = null;
+    state.suiteBusy = {document:null, voice:null};
+    state.suiteCatalogLoading = false;
+    state.documentUncertain = false;
     state.documentJob = null;
     state.voiceResult = null;
     state.suiteErrors = {};
