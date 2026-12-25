@@ -1,0 +1,129 @@
+# SvaraTrace
+
+**A multilingual evidence workbench for Indian voice-model regression testing.**
+
+SvaraTrace turns curated text-to-speech cases into inspectable, reproducible evidence for model developers. It was built for the Sarvam Year-End Hackathon and provides a local web workspace, model adapters, deterministic lexical scoring, authenticated live testing, and private evidence history.
+
+## What is implemented
+
+- **84 curated synthetic test cases:** 78 lexical cases and six Pro-only expression cases.
+- **11 public shared Flash/Saaras language codes:** English, Hindi, Tamil, Bengali, Marathi, Odia, Gujarati, Telugu, Kannada, Malayalam and Punjabi. The lexical corpus covers 21 categories: English and both monolingual/native-script and native-script + English code-mixed cases for all ten Indic languages.
+- Explicit **fixture mode** for safe, offline exercises with handcrafted transcripts. It makes no provider requests and does not generate audio, measured latency or real model evidence.
+- Opt-in live **Bulbul v4 Flash or Bulbul v4 Pro → Saaras v4** round-trip testing, with a common speaker and 16 kHz WAV request settings for comparable lexical cases.
+- Word error rate (WER), deterministic critical-entity checks, transcript differences, playable transient live audio, and case-level evidence/report export.
+- Side-by-side inspection of completed Flash/Pro runs and a local, bounded SQLite evidence history. History stores curated text, transcripts, timestamps and evaluation metadata — not raw audio, provider request IDs or warning bodies.
+- An offline fixture benchmark and configurable live-history lexical comparison gate.
+
+**Evidence limits:** This corpus is synthetic, with native-speaker review and per-language live validation pending. The public Flash/Saaras REST language intersection does **not** establish Pro preview support, voice compatibility, or model quality for every language. Pro candidates must be tested individually after access is granted. Tagged expression cases require human listening; emotion/naturalness is not measured by WER. TTS→ASR discrepancies can originate in either model or script/number formatting; listen before attributing a failure to TTS. There are no generalized quality, cost, performance or production-release claims.
+
+## Quickstart
+
+Requirements: Python 3.11+ and a browser. No Sarvam key is needed for fixture mode.
+
+Clone the repository:
+
+```sh
+git clone https://github.com/Hemakrishna7406/SvaraTrace.git
+cd SvaraTrace
+```
+
+### Windows (PowerShell)
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+### macOS / Linux
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Use the fixture workspace to select a case, run scoring and review evidence. Fixture results are clearly labeled as synthetic; use live mode only when ready to spend API credits.
+
+## Optional live testing (local setup)
+
+Copy `.env.example` to a private local `.env` file, which is ignored by Git.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS/Linux:
+
+```sh
+cp .env.example .env
+```
+
+Set the following values locally in `.env` (placeholders are not usable credentials):
+
+```dotenv
+SARVAM_API_KEY=
+SVARATRACE_PASSWORD=
+SVARATRACE_PASSWORD_HASH=
+SVARATRACE_LIVE_ENABLED=false
+SVARATRACE_PRO_ENABLED=false
+SVARATRACE_COOKIE_SECURE=false
+SVARATRACE_MAX_LIVE_RUNS=20
+```
+
+1. Enter your own Sarvam key locally; set a strong workspace password of 12–256 characters, or use a PBKDF2 password hash generated with `python -m backend.auth` (on Windows use `.\.venv\Scripts\python.exe -m backend.auth`). If both are supplied, the hash takes precedence.
+2. Set `SVARATRACE_LIVE_ENABLED=true` to permit live requests. Authentication is required for live mode, even on localhost.
+3. Set `SVARATRACE_PRO_ENABLED=true` **only if Sarvam grants your key/organization preview access**. This setting opts in to Pro requests but does not grant or verify provider-side language/model permissions. No automatic model fallback occurs.
+4. Reload with your local configuration:
+
+   Windows:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn backend.main:app --env-file .env --host 127.0.0.1 --port 8000
+   ```
+
+   macOS/Linux:
+
+   ```sh
+   python -m uvicorn backend.main:app --env-file .env --host 127.0.0.1 --port 8000
+   ```
+
+The default process-local limit is 20 live run attempts (maximum 100 when explicitly configured). Each run attempts up to two paid provider requests, including possible charges on failed attempts; there are no automatic retries. Review your provider dashboard for actual credit usage. Run a single worker; session, throttle and live budget state are process-local and reset on restart.
+
+For any hosted live use, configure a strong password or password hash, HTTPS, `SVARATRACE_COOKIE_SECURE=true` and the exact `SVARATRACE_PUBLIC_ORIGIN` when behind a reverse proxy. The included auth is a limited single-workspace access gate, not a multi-tenant identity system.
+
+## Validate and reproduce
+
+From the repository root, with the virtual environment active:
+
+```sh
+python -m unittest discover -s tests -v
+python -m backend.benchmark
+python -m backend.benchmark --compare-live
+```
+
+Windows, without activating the environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m backend.benchmark
+.\.venv\Scripts\python.exe -m backend.benchmark --compare-live
+```
+
+The default benchmark runs all **84 synthetic fixtures** without contacting Sarvam. It is a scorer smoke test, not model validation. `--compare-live` reads only saved local live evidence without making API calls. It compares latest compatible Flash and Pro lexical pairs; its conservative default gate needs at least 50% of the 78 eligible lexical cases and all 21 categories. With insufficient live evidence it returns insufficient evidence, never a synthetic pass.
+
+Read [Evidence and lexical gate documentation](docs/evidence.md) for thresholds, storage behavior and command options. The automated tests use fixtures, mocks and isolated temporary databases; actual provider results require intentional authorized live requests.
+
+## Privacy and credentials
+
+- Never commit or share your `.env`, API key, session secrets or private exports. Do not place keys in the frontend, issues, screenshots or chat.
+- The default local history path is `runs/history.sqlite3`; it is ignored by Git and bounded to 200 records. Without authentication, only synthetic fixture history is visible. Live audio is held transiently, not in the history.
+- Do not publish restricted preview audio, private evidence or preview documentation without permission from Sarvam and the relevant data owner.
+
+## References
+
+- [Sarvam text-to-speech languages](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-the-language)
+- [Saaras REST speech-to-text](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe)
+- [Sarvam API documentation](https://docs.sarvam.ai/)
+- [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon)
