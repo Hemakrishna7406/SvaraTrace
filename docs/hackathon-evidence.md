@@ -95,11 +95,28 @@ This is a **formatting and evaluation rough edge**, not confirmed speech mispron
 
 Rules checked on the current [official event page](https://www.sarvam.ai/year-end-hackathon), [FAQ](https://www.sarvam.ai/year-end-hackathon/faq) and [hackathon wall](https://www.sarvam.ai/year-end-hackathon/wall), 25 Dec 2026. The active site supersedes earlier cached point descriptions. The leaderboard is only 10% of the final score; judging accounts for the other 90%.
 
+### Current points (verified in the rendered event page)
+
+| Category | Published rule |
+| --- | --- |
+| Progress | 10 Started, 30 Building, or 50 Shipped; latest stage only |
+| Genuine Sarvam product use | 10 each for the first three products, 5 per additional product |
+| Build streak | 5 per day with a commit; all five days earn an additional 15 |
+| Indian languages | 2 per working language, up to ten (English does not count here) |
+| Working public live link | 10 once |
+| Working demo video | 10 once |
+| README with setup steps | 5 |
+| Project review | Up to 50 (five 0–10 criteria: completeness, depth of Sarvam use, usefulness, originality and polish) |
+| Approved social posts | 4 per post, up to five per day; resets midnight IST |
+| Product feedback | 10 once |
+
+There is no overall point maximum. The present evidence covers all ten Indic languages in the native-language smoke sample and three products with verified live evidence (Bulbul, Saaras, Voice Agents). The published code also includes further genuine adapters, but do not claim all have been live tested. These are reviewable milestones, not an awarded leaderboard balance; approval and the project-review score belong to the organizers.
+
 - [x] Public repository exists; README includes working local setup and evidence distinctions.
 - [x] Live speech smoke sample includes all 11 shared native-language codes; record actual evidence, not just planned language coverage.
 - [x] Read-only synthetic Voice Agents test imported successfully; disclosure of provider-judge semantics included.
 - [ ] Finish a short working demo and verify public/reviewer access to the link. A local-only workbench is not a public live link; check the organizer's final requirements for a demo video and/or working live link.
-- [ ] Recheck the active point breakdown; current FAQ lists progress, products used in public code, daily commits, Indian languages, live link, demo, README, project score, posts and feedback. There is no stated overall maximum in the current FAQ. Only claim products and languages supported by the actual code/evidence; distinguish mock-tested adapters from verified live results. Organizer review determines points.
+- [ ] Recheck the active point breakdown above before each update. Only claim products and languages supported by the actual code/evidence; distinguish mock-tested adapters from verified live results. Organizer review determines points.
 - [ ] Send an honest progress update using **the Luma registered email**, public repo and actual product usage, with demo link once available. The update form on the [event page](https://www.sarvam.ai/year-end-hackathon) tracks leaderboard progress only; it is not the final submission.
 - [ ] Make meaningful commits on each remaining build day; do not manufacture a commit history or backdate activity.
 - [ ] Publish authentic progress posts if desired, tag `@SarvamAI` and `@SarvamForDevs`, include `#SarvamYearEndHackathon`, and add each actual post link using the wall form. The current FAQ says up to five posts/day at four points each, resetting at midnight IST; avoid repetitive or misleading posts merely for points.
