@@ -495,3 +495,62 @@ html {scroll-padding-top:110px; -webkit-text-size-adjust:100%}
   .dashboard-grid .compare-column {padding:12px}
   .workspace-nav {gap:2px 10px}
 }
+
+/* Landing-only product illustration and footer. The workspace stays unchanged. */
+.landing .hero-specimen {min-width:0;overflow:hidden}
+.landing .specimen-top {align-items:flex-start;gap:10px 16px;padding:16px 20px}
+.landing .specimen-title {display:block;font-size:15px;font-weight:650;color:var(--teal-dark);line-height:1.35;letter-spacing:-.015em}
+.landing .specimen-top p {margin:3px 0 0;color:var(--ink-subtle);font-size:12px;line-height:1.45}
+.landing .specimen-example-label {font-size:11px;line-height:1.4;color:var(--ink-subtle);font-weight:600;white-space:nowrap;padding-top:2px}
+.landing .specimen-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 20px;gap:12px;border-bottom:1px solid var(--line)}
+.landing .specimen-tabs a {display:block;color:var(--ink-subtle);text-decoration:none;font-size:13px;font-weight:600;line-height:1.4;white-space:nowrap;text-align:center;padding:11px 0 9px;border-bottom:2px solid transparent;min-height:42px}
+.landing .specimen-tabs a[aria-current="step"] {color:var(--teal-dark);border-bottom-color:var(--teal);font-weight:650}
+.landing .specimen-tabs a:hover {color:var(--teal-dark)}
+.landing .specimen-tabs a:focus-visible {outline-offset:-3px}
+.landing .specimen-viewport {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#c2d3ca transparent;overscroll-behavior-x:contain;scroll-behavior:smooth;align-items:stretch}
+.landing .specimen-viewport:focus-visible {outline-offset:-3px}
+.landing .specimen-stage {flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:20px 22px 16px;display:flex;flex-direction:column;min-height:246px;overflow-wrap:anywhere}
+.landing .specimen-stage-label {color:var(--teal-dark);font-size:11px;line-height:1.45;font-weight:650;margin:0 0 5px}
+.landing .specimen-stage h3 {font-size:20px;font-weight:650;line-height:1.25;letter-spacing:-.032em;color:var(--ink);margin:0 0 15px}
+.landing .specimen-stage-note {font-size:12px;line-height:1.55;color:var(--ink-subtle);margin:auto 0 0;padding-top:13px}
+.landing .specimen-stage .specimen-prompt {padding:12px 14px 13px;background:#f4f7f4;border-left:2px solid #a4beb0}
+.landing .specimen-stage .specimen-text {font-size:18px;line-height:1.7;margin:5px 0 0}
+.landing .specimen-stage .specimen-entities {gap:5px 10px;margin-top:9px}
+.landing .specimen-schematic {padding:0 2px}
+.landing .schematic-step {display:flex;align-items:center;gap:12px;min-height:47px}
+.landing .schematic-symbol {display:grid;place-items:center;width:35px;height:35px;flex:none;border:1px solid #b9cdc1;border-radius:5px;color:var(--teal-dark);background:#edf4ef;font-size:15px;box-shadow:inset 0 1px 0 #fff}
+.landing .text-symbol {font-size:13px;font-weight:650}
+.landing .schematic-step strong {font-size:13px;line-height:1.45;color:var(--ink);display:block}
+.landing .schematic-step div>span {font-size:12px;line-height:1.45;color:var(--ink-subtle);display:block}
+.landing .schematic-connector {display:flex;align-items:center;gap:12px;font-size:11px;font-weight:600;color:var(--teal-dark);margin:1px 0}
+.landing .schematic-connector span:first-child {font-size:17px;width:35px;text-align:center;color:var(--teal)}
+.landing .specimen-evaluation {padding:0 2px}
+.landing .specimen-evaluation .specimen-entities {margin-top:7px}
+.landing .specimen-evaluation .specimen-entities strong {font-size:13px}
+.landing .specimen-eval-rule {display:flex;align-items:center;gap:8px;color:var(--teal-dark);font-size:12px;font-weight:600;margin:12px 0 9px}
+.landing .specimen-eval-result {border-left:2px solid #a4beb0;padding:9px 12px;background:#f4f7f4}
+.landing .specimen-eval-result strong,.landing .specimen-eval-result span {display:block;font-size:13px;line-height:1.45}
+.landing .specimen-eval-result span {color:var(--ink-subtle);font-size:12px;margin-top:3px}
+.landing .specimen-controls {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 20px}
+.landing .specimen-controls button {font-size:12px;font-weight:600;color:var(--teal-dark);background:none;border:0;padding:7px 5px;border-radius:3px;min-width:72px;min-height:34px}
+.landing .specimen-controls button:first-child {text-align:left}
+.landing .specimen-controls button:last-child {text-align:right}
+.landing .specimen-controls button:hover:not(:disabled) {background:var(--teal-pale)}
+.landing .specimen-controls button:disabled {color:var(--ink-subtle);opacity:.55;cursor:not-allowed}
+.landing .specimen-controls span {font-size:11px;color:var(--ink-subtle);font-variant-numeric:tabular-nums}
+.landing .specimen-caption {padding:9px 20px 12px;margin:0;font-size:11px;line-height:1.45;color:var(--ink-subtle);background:#f8faf8;border-top:1px solid var(--line)}
+
+/* A compact developer-product closing section, deliberately separate from app footer. */
+.landing-footer {padding:var(--page-space-4) 0 0;color:var(--ink-subtle)}
+.landing-footer-main {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.8fr);gap:var(--page-space-4) clamp(24px,5vw,72px);align-items:start;padding:0 0 var(--page-space-4)}
+.landing-footer-wordmark {display:inline-block;text-decoration:none;line-height:1.2}
+.landing-footer-brand p {font-size:13px;line-height:1.6;margin:10px 0 0;max-width:360px}
+.landing-footer-group {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.landing-footer-group h2 {font-size:12px;color:var(--ink);font-weight:650;margin:1px 0 5px;line-height:1.5}
+.landing-footer-group a {font-size:13px;line-height:1.4;color:var(--teal-dark);font-weight:550;text-decoration:none;padding:5px 0;min-height:29px}
+.landing-footer-group a:hover {text-decoration:underline;text-underline-offset:4px}
+.landing-footer-group a span {font-size:12px}
+.landing-footer-bottom {display:flex;justify-content:space-between;align-items:baseline;gap:8px 20px;flex-wrap:wrap;border-top:1px solid var(--line);padding:var(--page-space-3) 0 var(--page-space-4);font-size:11px;line-height:1.5;color:var(--ink-subtle)}
+@media(prefers-reduced-motion:reduce) {.landing .specimen-viewport {scroll-behavior:auto}}
+@media(max-width:750px) {.landing-footer-main {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 24px}.landing-footer-brand {grid-column:1/-1}.landing-footer-group a {min-height:35px;padding:7px 0}}
+@media(max-width:430px) {.landing .specimen-top,.landing .specimen-stage {padding-inline:16px}.landing .specimen-tabs {padding-inline:14px;gap:8px}.landing .specimen-tabs a {font-size:12px}.landing .specimen-controls,.landing .specimen-caption {padding-inline:14px}.landing .specimen-stage h3 {font-size:18px}.landing .specimen-stage .specimen-text {font-size:16px}.landing-footer-main {gap:16px}.landing-footer-group a {font-size:12px}.landing-footer-bottom {gap:6px}}

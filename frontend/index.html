@@ -40,18 +40,51 @@
         <p class="hero-footnote">Start with fixtures to test the evaluator. Live runs use your configured Sarvam credits; results are never simulated.</p>
       </div>
       <div class="hero-specimen" aria-label="Illustrative speech test workflow">
-        <div class="specimen-top"><span>Evaluation workflow</span><span>Illustrative example</span></div>
-        <div class="specimen-prompt">
-          <p class="specimen-label">Input prompt</p>
-          <p lang="ta" class="specimen-text">நாளை காலை 9 மணிக்கு Chennai Central வர வேண்டும்.</p>
-          <div class="specimen-entities"><span>Critical entities</span><strong>9</strong><strong>Chennai Central</strong></div>
+        <div class="specimen-top"><div><span class="specimen-title">Inside an evaluation</span><p>Explore the three stages of a speech test.</p></div><span class="specimen-example-label">Illustrative only</span></div>
+        <nav class="specimen-tabs" aria-label="Workflow stages">
+          <a href="#specimen-synthesize" id="specimen-tab-synthesize" aria-current="step">Synthesize</a>
+          <a href="#specimen-recognize" id="specimen-tab-recognize">Recognize</a>
+          <a href="#specimen-evaluate" id="specimen-tab-evaluate">Evaluate</a>
+        </nav>
+        <div class="specimen-viewport" id="specimen-viewport" role="region" aria-label="Scrollable illustrative workflow stages" tabindex="0">
+          <section class="specimen-stage" id="specimen-synthesize" aria-labelledby="specimen-synthesize-heading">
+            <p class="specimen-stage-label">Text to speech · Bulbul</p>
+            <h3 id="specimen-synthesize-heading">Start with a prompt.</h3>
+            <div class="specimen-prompt specimen-stage-prompt">
+              <p class="specimen-label">Illustrative input</p>
+              <p lang="ta" class="specimen-text">நாளை காலை 9 மணிக்கு Chennai Central வர வேண்டும்.</p>
+              <div class="specimen-entities"><span>Critical entities</span><strong>9</strong><strong>Chennai Central</strong></div>
+            </div>
+            <p class="specimen-stage-note">A live run sends this text to the configured voice model. This preview makes no model call.</p>
+          </section>
+          <section class="specimen-stage" id="specimen-recognize" aria-labelledby="specimen-recognize-heading">
+            <p class="specimen-stage-label">Speech to text · Saaras</p>
+            <h3 id="specimen-recognize-heading">Turn speech back into text.</h3>
+            <div class="specimen-schematic" aria-label="Generated audio is sent to recognition and the returned transcript is stored">
+              <div class="schematic-step"><span class="schematic-symbol" aria-hidden="true">▶</span><div><strong>Generated audio</strong><span>Artifact from a completed live run</span></div></div>
+              <div class="schematic-connector"><span aria-hidden="true">↓</span><span>Recognize</span></div>
+              <div class="schematic-step schematic-output"><span class="schematic-symbol text-symbol" aria-hidden="true">Aa</span><div><strong>Observed transcript</strong><span>Text returned by recognition</span></div></div>
+            </div>
+            <p class="specimen-stage-note">No audio, transcript or recognition score is simulated in this illustration.</p>
+          </section>
+          <section class="specimen-stage" id="specimen-evaluate" aria-labelledby="specimen-evaluate-heading">
+            <p class="specimen-stage-label">Reference matching · Evaluator</p>
+            <h3 id="specimen-evaluate-heading">Check what matters.</h3>
+            <div class="specimen-evaluation">
+              <p class="specimen-label">Reference entities</p>
+              <div class="specimen-entities"><strong>9</strong><strong>Chennai Central</strong></div>
+              <div class="specimen-eval-rule"><span aria-hidden="true">↓</span><span>Check the observed transcript</span></div>
+              <div class="specimen-eval-result"><strong>Exact entity matching + word error rate</strong><span>Computed only from completed evidence</span></div>
+            </div>
+            <p class="specimen-stage-note">Listen before attributing an error to synthesis or recognition. Real scores appear only after evaluation.</p>
+          </section>
         </div>
-        <ol class="specimen-steps">
-          <li><span>01</span><div><strong>Synthesize</strong><p>Generate the requested speech with Bulbul.</p></div></li>
-          <li><span>02</span><div><strong>Recognize</strong><p>Transcribe the returned audio with Saaras.</p></div></li>
-          <li><span>03</span><div><strong>Evaluate</strong><p>Compare words and critical entities; then listen.</p></div></li>
-        </ol>
-        <p class="specimen-caption">This illustration is a workflow, not a model result.</p>
+        <div class="specimen-controls" id="specimen-controls" hidden>
+          <button type="button" id="specimen-prev" aria-label="Previous workflow stage" disabled>← Previous</button>
+          <span id="specimen-position" role="status">Stage 1 of 3</span>
+          <button type="button" id="specimen-next" aria-label="Next workflow stage">Next →</button>
+        </div>
+        <p class="specimen-caption">Illustrated workflow. This is not a model result.</p>
       </div>
     </section>
 
@@ -63,10 +96,28 @@
         <li><span class="process-index">03</span><div><h3>Review and share</h3><p>Inspect generated audio, word error rate and entity checks. Export the evidence to reproduce a reported issue.</p></div></li>
       </ol>
     </section>
-    <footer class="footer landing-footer">
-      <span>SvaraTrace <span aria-hidden="true">·</span> Reproducible speech evaluation</span>
-      <nav class="footer-nav" aria-label="Footer navigation"><a href="#home">Overview</a><a href="#workspace">Workspace</a><a href="https://github.com/Hemakrishna7406/SvaraTrace" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-      <span>Fixture runs are demonstrations, not model benchmarks.</span>
+    <footer class="landing-footer" aria-label="SvaraTrace product footer">
+      <div class="landing-footer-main">
+        <div class="landing-footer-brand">
+          <a class="landing-footer-wordmark brand-wordmark" href="#landing" aria-label="SvaraTrace overview">Svara<span>Trace</span></a>
+          <p>Reproducible speech-model evaluation for Indian-language applications, with inspectable evidence instead of opaque scores.</p>
+        </div>
+        <nav class="landing-footer-group" aria-label="Product links">
+          <h2>Product</h2>
+          <a href="#landing">Overview</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#workspace">Open workspace <span aria-hidden="true">→</span></a>
+        </nav>
+        <nav class="landing-footer-group" aria-label="Developer resources">
+          <h2>Developers</h2>
+          <a href="https://github.com/Hemakrishna7406/SvaraTrace/blob/083a54782fe1181bd1ddeb4ce5ed5255b870ef64/docs/evidence.md" target="_blank" rel="noopener noreferrer">Benchmark guide <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/Hemakrishna7406/SvaraTrace" target="_blank" rel="noopener noreferrer">Source repository <span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+      <div class="landing-footer-bottom">
+        <span>SvaraTrace <span aria-hidden="true">·</span> Speech quality workbench</span>
+        <span>Fixture evidence is not a live model benchmark.</span>
+      </div>
     </footer>
   </main>
   <main id="signin" class="shell signin-view" aria-labelledby="signin-title" hidden>

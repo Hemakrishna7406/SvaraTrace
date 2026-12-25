@@ -970,6 +970,62 @@
     }
   }
 
+  // Progressive enhancement for the landing specimen. Without JavaScript the
+  // three semantic stages and native fragment links remain readable in the
+  // horizontally scrollable region. No API calls are attached to these controls.
+  function initLandingSpecimen() {
+    const viewport = $("specimen-viewport");
+    const controls = $("specimen-controls");
+    const previous = $("specimen-prev");
+    const next = $("specimen-next");
+    const position = $("specimen-position");
+    const tabs = [$("specimen-tab-synthesize"), $("specimen-tab-recognize"), $("specimen-tab-evaluate")];
+    let active = 0;
+    function paint(index) {
+      active = Math.max(0, Math.min(tabs.length - 1, index));
+      tabs.forEach((tab, i) => {
+        if (i === active) tab.setAttribute("aria-current", "step");
+        else tab.removeAttribute("aria-current");
+      });
+      previous.disabled = active === 0;
+      next.disabled = active === tabs.length - 1;
+      position.textContent = "Stage " + (active + 1) + " of " + tabs.length;
+    }
+    function go(index) {
+      paint(index);
+      const width = viewport.clientWidth;
+      if (!(width > 0)) return;
+      const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (typeof viewport.scrollTo === "function") viewport.scrollTo({left: active * width, behavior: reduced ? "auto" : "smooth"});
+      else viewport.scrollLeft = active * width;
+    }
+    tabs.forEach((tab, index) => tab.addEventListener("click", (event) => {
+      event.preventDefault();
+      go(index);
+    }));
+    previous.addEventListener("click", () => go(active - 1));
+    next.addEventListener("click", () => go(active + 1));
+    viewport.addEventListener("scroll", () => {
+      if (!(viewport.clientWidth > 0)) return;
+      const nearest = Math.round(viewport.scrollLeft / viewport.clientWidth);
+      if (nearest !== active) paint(nearest);
+    }, { passive: true });
+    viewport.addEventListener("keydown", (event) => {
+      if (event.target !== viewport || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      let target = active;
+      if (event.key === "ArrowRight") target++;
+      else if (event.key === "ArrowLeft") target--;
+      else if (event.key === "Home") target = 0;
+      else if (event.key === "End") target = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      go(target);
+    });
+    controls.hidden = false;
+    paint(0);
+  }
+
+  initLandingSpecimen();
   product.previewNotice.hidden = !isPreview;
   if (isPreview) product.heroOpen.firstChild.textContent = "Open fixture preview ";
   product.passwordToggle.addEventListener("click", () => {
