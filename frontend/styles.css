@@ -554,3 +554,22 @@ html {scroll-padding-top:110px; -webkit-text-size-adjust:100%}
 @media(prefers-reduced-motion:reduce) {.landing .specimen-viewport {scroll-behavior:auto}}
 @media(max-width:750px) {.landing-footer-main {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 24px}.landing-footer-brand {grid-column:1/-1}.landing-footer-group a {min-height:35px;padding:7px 0}}
 @media(max-width:430px) {.landing .specimen-top,.landing .specimen-stage {padding-inline:16px}.landing .specimen-tabs {padding-inline:14px;gap:8px}.landing .specimen-tabs a {font-size:12px}.landing .specimen-controls,.landing .specimen-caption {padding-inline:14px}.landing .specimen-stage h3 {font-size:18px}.landing .specimen-stage .specimen-text {font-size:16px}.landing-footer-main {gap:16px}.landing-footer-group a {font-size:12px}.landing-footer-bottom {gap:6px}}
+
+/* Each reveal retains one compact deck, with a purposeful stage cue rather
+   than three decorative boxes. The accent changes only in the illustration. */
+.landing .specimen-stage {position:relative}
+.landing #specimen-synthesize {--stage-accent:var(--teal-dark);--stage-surface:#f4f7f4}
+.landing #specimen-recognize {--stage-accent:#874719;--stage-surface:#faf4ee}
+.landing #specimen-evaluate {--stage-accent:#354e5b;--stage-surface:#f3f6f7}
+.landing .specimen-stage-label {color:var(--stage-accent,var(--teal-dark))}
+.landing #specimen-recognize .schematic-symbol {background:#faf4ee;border-color:#dbc4ab;color:#874719}
+.landing #specimen-recognize .schematic-connector {color:#874719}
+.landing #specimen-evaluate .specimen-eval-result {background:#f3f6f7;border-left-color:#a3b7c1}
+.landing #specimen-evaluate .specimen-eval-rule,.landing #specimen-evaluate .specimen-entities strong {color:#354e5b}
+.landing #specimen-tab-recognize[aria-current="step"] {color:#874719;border-bottom-color:#874719}
+.landing #specimen-tab-evaluate[aria-current="step"] {color:#354e5b;border-bottom-color:#354e5b}
+.landing .hero-specimen[data-stage="1"] .specimen-top {background:#faf4ee;border-bottom-color:#e2d3c4}
+.landing .hero-specimen[data-stage="1"] .specimen-title {color:#874719}
+.landing .hero-specimen[data-stage="2"] .specimen-top {background:#f3f6f7;border-bottom-color:#cddbe0}
+.landing .hero-specimen[data-stage="2"] .specimen-title {color:#354e5b}
+.landing .specimen-viewport {box-shadow:inset 0 -1px 0 #e2e9e4,inset 0 -3px 0 #f4f7f4}

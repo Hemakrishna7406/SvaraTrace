@@ -974,6 +974,7 @@
   // three semantic stages and native fragment links remain readable in the
   // horizontally scrollable region. No API calls are attached to these controls.
   function initLandingSpecimen() {
+    const specimen = $("landing-specimen");
     const viewport = $("specimen-viewport");
     const controls = $("specimen-controls");
     const previous = $("specimen-prev");
@@ -983,6 +984,7 @@
     let active = 0;
     function paint(index) {
       active = Math.max(0, Math.min(tabs.length - 1, index));
+      specimen.dataset.stage = String(active);
       tabs.forEach((tab, i) => {
         if (i === active) tab.setAttribute("aria-current", "step");
         else tab.removeAttribute("aria-current");
