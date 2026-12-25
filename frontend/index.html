@@ -160,7 +160,7 @@
         <button type="button" id="jump-history" data-workspace-jump="history-heading">History</button>
       </nav>
     </div>
-    <div class="workbench dashboard-grid">
+    <div class="workbench dashboard-grid" id="workspace-grid" data-details="false">
       <div class="queue-slot"><aside class="queue" aria-labelledby="queue-heading">
         <div class="queue-head">
           <div><p class="overline">BENCHMARK</p><h2 id="queue-heading">Test cases</h2></div>
@@ -235,12 +235,32 @@
         </div>
         <div id="result" hidden>
           <div class="result-meta"><span id="result-mode" class="mode-badge"></span><span id="result-model"></span><span id="result-time"></span></div>
-          <details id="run-provenance" class="run-provenance" hidden><summary>Run details</summary><dl id="run-details"></dl></details>
           <dl class="metrics">
             <div><dt>Word error rate</dt><dd id="metric-wer">—</dd><span class="metric-note">Transcription comparison</span></div>
             <div><dt>Entities matched</dt><dd id="metric-entities">—</dd><span class="metric-note">Exact matching</span></div>
             <div><dt>Measured latency</dt><dd id="metric-latency">—</dd><span class="metric-note">Reported by engine</span></div>
           </dl>
+          <button type="button" id="jump-observation-detail" class="detail-jump secondary-button">View transcript &amp; audio <span aria-hidden="true">↓</span></button>
+        </div>
+      </section>
+
+      <section class="evaluation compare-section compare-panel" id="compare-panel" aria-labelledby="compare-heading">
+        <div class="compare-heading"><div><h2 id="compare-heading" tabindex="-1">Compare Flash &amp; Pro</h2><p>Inspect completed live runs for the selected case. No model call is started here.</p></div></div>
+        <p id="compare-state" class="compare-state" role="status">Run both models on the same reference and voice to compare evidence.</p>
+        <div class="compare-selectors" id="compare-selectors" hidden>
+          <label for="compare-flash">Flash run<select id="compare-flash" disabled><option value="">No completed live Flash run</option></select></label>
+          <label for="compare-pro">Pro run<select id="compare-pro" disabled><option value="">No completed live Pro run</option></select></label>
+        </div>
+        <div id="compare-result" hidden>
+          <p id="compare-difference" class="compare-difference"></p>
+          <button type="button" id="jump-comparison-detail" class="detail-jump secondary-button">View paired evidence <span aria-hidden="true">↓</span></button>
+        </div>
+      </section>
+
+      <section class="evaluation detail-panel" id="evidence-details" aria-label="Detailed evaluation evidence" hidden>
+        <section class="detail-section" id="observation-detail" aria-labelledby="observation-detail-heading" hidden>
+          <div class="detail-heading"><div><p class="overline">OBSERVATION DETAIL</p><h2 id="observation-detail-heading" tabindex="-1">Transcript, audio &amp; checks</h2><p id="observation-detail-subtitle"></p></div></div>
+          <details id="run-provenance" class="run-provenance" hidden><summary>Run details</summary><dl id="run-details"></dl></details>
           <section class="evidence-section" aria-labelledby="audio-heading">
             <div class="section-heading"><h3 id="audio-heading">Generated audio</h3><span id="audio-status" class="section-note"></span></div>
             <p id="audio-empty" class="audio-empty">No audio artifact returned.</p>
@@ -261,23 +281,14 @@
           <section class="evidence-section" id="run-notes-section" aria-labelledby="notes-heading" hidden>
             <div class="section-heading"><h3 id="notes-heading">Engine notes</h3></div><ul id="run-notes" class="run-notes"></ul>
           </section>
-        </div>
-      </section>
-
-      <section class="evaluation compare-section compare-panel" id="compare-panel" aria-labelledby="compare-heading">
-          <div class="compare-heading"><div><h2 id="compare-heading" tabindex="-1">Compare Flash &amp; Pro</h2><p>Inspect completed live runs for the selected case. No model call is started here.</p></div></div>
-          <p id="compare-state" class="compare-state" role="status">Run both models on the same reference and voice to compare evidence.</p>
-          <div class="compare-selectors">
-            <label for="compare-flash">Flash run<select id="compare-flash" disabled><option value="">No completed live Flash run</option></select></label>
-            <label for="compare-pro">Pro run<select id="compare-pro" disabled><option value="">No completed live Pro run</option></select></label>
-          </div>
-          <div id="compare-result" hidden>
+        </section>
+        <section class="detail-section" id="comparison-detail" aria-labelledby="comparison-detail-heading" hidden>
+          <div class="detail-heading"><div><p class="overline">PAIRED LIVE EVIDENCE</p><h2 id="comparison-detail-heading" tabindex="-1">Flash &amp; Pro comparison details</h2></div></div>
             <div class="compare-reference"><h3>Shared spoken reference</h3><p id="compare-reference-text" dir="auto"></p><p id="compare-speaker"></p></div>
             <div class="compare-grid" id="compare-grid"></div>
-            <p id="compare-difference" class="compare-difference"></p>
             <p class="fine-print">A pair of completed runs is evidence for this case, not a general model benchmark. Latency can vary; STT mismatches do not establish TTS faults.</p>
-          </div>
           <details class="listening-guide"><summary>Manual listening guide</summary><p>Listen to playable current-session audio and compare pronunciation of names and numbers, pause placement, language switching, and expected expression. Treat these as human observations, not ASR metrics or automated emotion scores.</p></details>
+        </section>
       </section>
 
       <section class="history-panel" id="run-history" aria-labelledby="history-heading">

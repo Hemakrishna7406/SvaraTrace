@@ -1,6 +1,6 @@
 # SvaraTrace frontend design notes
 
-The interface is an evidence instrument, not a simulated analytics dashboard. The workspace uses a compact responsive grid: case queue, selected test, individual evidence, paired live model comparison, and a bounded history table. The landing workflow is an illustrative, user-controlled reveal; its signal trace is a schematic, not generated audio. The only playable audio controls are for real current-session artifacts.
+The interface is an evidence instrument, not a simulated analytics dashboard. The workspace uses a compact responsive grid: case queue, selected test, balanced observation and pair-comparison summaries, a shared naturally sized detail area, and a bounded history table. The landing workflow is an illustrative, user-controlled reveal; its signal trace is a schematic, not generated audio. The only playable audio controls are for real current-session artifacts.
 
 ## Read-only design references
 
@@ -8,6 +8,9 @@ The interface is an evidence instrument, not a simulated analytics dashboard. Th
 - [Anthropic frontend-design guidance](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md), [frontend-design-deslop reference](https://github.com/samber/cc-skills/blob/main/skills/frontend-design-deslop/SKILL.md): a specific product identity, restrained composition, clear typography and progressive states instead of generic component decoration.
 - [Razorpay Blade spatial system](https://github.com/razorpay/blade/blob/master/rfcs/2021-01-22-spatial-system-rfc.md), [Primer typography](https://primer.style/product/getting-started/foundations/typography/), and [Rauno interface guidelines](https://interfaces.rauno.me/): consistent spacing, legible data, and native interaction patterns.
 - [21st audio component catalog](https://docs.21st.dev/community/components/s/audio), [Framer waveform examples](https://www.framer.com/marketplace/components/waveform-audio/), [conversation analytics visual reference](https://dribbble.com/shots/27687299-Sales-Call-Dashboard-CRM-Conversation-Analytics-UI): signal-to-text information hierarchy and compact, integrated audio presentation. No external design code, assets, or dependencies were copied or installed.
+
+- [BoardUI component catalog](https://www.boardui.com/components) and [public skill overview](https://www.boardui.com/skill): semantic tokens, consistent control hierarchy, compact summary panels, and readable data. Applied in the existing vanilla CSS; no React/Tailwind migration or component installation.
+- [Designeer](https://designeer.xyz/) (requested reference; [current accessible index](https://designeer.org/)): curated typography, layout and motion inspiration. Used selectively to keep summaries compact and move variable-length details into a shared flow without decorative filler.
 
 ## Language and evidence constraints
 

@@ -38,6 +38,7 @@
     resultState: $("result-state"), resultStateTitle: $("result-state-title"),
     resultStateCopy: $("result-state-copy"), result: $("result"), export: $("export-button"),
     resultHeading: $("result-heading"), evidenceHeading: $("evidence-heading"), inspectedNote: $("inspected-run-note"), returnCurrent: $("return-current"),
+    workspaceGrid: $("workspace-grid"), detailPanel: $("evidence-details"), observationDetail: $("observation-detail"), observationDetailHeading: $("observation-detail-heading"), observationDetailSubtitle: $("observation-detail-subtitle"), observationDetailJump: $("jump-observation-detail"), comparisonDetail: $("comparison-detail"), comparisonDetailHeading: $("comparison-detail-heading"), comparisonDetailJump: $("jump-comparison-detail"), compareSelectors: $("compare-selectors"),
     compareState: $("compare-state"), compareFlash: $("compare-flash"), comparePro: $("compare-pro"), compareResult: $("compare-result"), compareRef: $("compare-reference-text"), compareSpeaker: $("compare-speaker"), compareGrid: $("compare-grid"), compareDifference: $("compare-difference"),
     historyScope: $("history-scope"), historyRefresh: $("history-refresh"), historyStatus: $("history-status"), historyScroll: $("history-scroll"), historyRows: $("history-rows"),
     resultMode: $("result-mode"), resultModel: $("result-model"), resultTime: $("result-time"),
@@ -364,6 +365,8 @@
     stopComparisonAudio();
     refs.compareGrid.replaceChildren();
     refs.compareResult.hidden = true;
+    refs.comparisonDetail.hidden = true;
+    refs.compareSelectors.hidden = !selected || selected.pro_only === true || (!flash.length && !pro.length);
     if (!selected) {
       refs.compareState.textContent = "Select a test case to compare completed evidence.";
     } else if (selected.pro_only === true) {
@@ -385,7 +388,9 @@
       const entityComparable = JSON.stringify(left.data.entity_checks.map((check) => check.entity).sort()) === JSON.stringify(right.data.entity_checks.map((check) => check.entity).sort());
       refs.compareDifference.textContent = (delta == null ? "Word error rate change unavailable." : "WER change (Pro − Flash): " + (delta > 0 ? "+" : "") + delta.toFixed(1) + " percentage points.") + (entityComparable ? "" : " Entity sets differ; the entity counts are not directly comparable.");
       refs.compareResult.hidden = false;
+      refs.comparisonDetail.hidden = false;
     }
+    syncDetailVisibility();
   }
   function renderAuxiliary() { renderHistory(); renderComparison(); }
 
@@ -504,12 +509,20 @@
     refs.connectionText.textContent = isPreview ? "Offline fixture preview" : content;
   }
 
+  function syncDetailVisibility() {
+    const visible = !refs.observationDetail.hidden || !refs.comparisonDetail.hidden;
+    refs.detailPanel.hidden = !visible;
+    refs.workspaceGrid.dataset.details = visible ? "true" : "false";
+  }
+
   function showState(title, copy) {
     refs.result.hidden = true;
+    refs.observationDetail.hidden = true;
     refs.resultState.hidden = false;
     refs.resultStateTitle.textContent = title;
     refs.resultStateCopy.textContent = copy;
     clearAudio();
+    syncDetailVisibility();
   }
 
   function clearAudio() {
@@ -542,6 +555,8 @@
     }
     const data = stored.data;
     refs.result.hidden = false;
+    refs.observationDetail.hidden = false;
+    refs.observationDetailSubtitle.textContent = data.case_id + " · " + sourceLabel(stored);
     refs.resultState.hidden = true;
     refs.resultMode.dataset.mode = data.mode;
     refs.resultMode.textContent = data.mode === "fixture" ? "Synthetic fixture" : "Live API";
@@ -579,6 +594,7 @@
     if (stored.source === "session" && data.history_saved === false) notes.push("This evaluation completed, but was not saved to run history. Export the current report to retain its evidence.");
     refs.notesSection.hidden = !notes.length;
     refs.notes.replaceChildren(...notes.map((note) => element("li", "", note)));
+    syncDetailVisibility();
   }
 
   function renderAudio(audioUrl, mode, source = "session") {
@@ -770,6 +786,13 @@
   refs.historyRefresh.addEventListener("click", loadHistory);
   refs.historyScope.addEventListener("change", renderHistory);
   refs.returnCurrent.addEventListener("click", () => { state.inspected = null; renderResult(); renderControls(); refs.evidenceHeading.focus({preventScroll:true}); });
+  for (const [button, section, heading] of [[refs.observationDetailJump, refs.observationDetail, refs.observationDetailHeading], [refs.comparisonDetailJump, refs.comparisonDetail, refs.comparisonDetailHeading]]) {
+    button.addEventListener("click", () => {
+      if (section.hidden || product.workspace.hidden) return;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: "start", behavior: "auto" });
+    });
+  }
   refs.run.addEventListener("click", runEvaluation);
   refs.export.addEventListener("click", exportReport);
   refs.audio.addEventListener("error", () => {
