@@ -75,7 +75,7 @@ class TestWorkspaceAuth(unittest.TestCase):
     def test_live_requires_configured_auth(self):
         with patch.dict(os.environ, {"SVARATRACE_PASSWORD": "", "SVARATRACE_PASSWORD_HASH": "", "SVARATRACE_LIVE_ENABLED": "true", "SARVAM_API_KEY": "test"}):
             self.assertEqual(self.client.get("/api/auth/session").json(), {"authenticated": True, "required": False})
-            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False})
+            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False, "pro_available": False})
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode": "live"}).status_code, 503)
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01"}).status_code, 200)
 

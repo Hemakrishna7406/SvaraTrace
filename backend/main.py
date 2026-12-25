@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .auth import auth_required, require_workspace, router as auth_router, verify_origin
 from .cases import CASES, CASE_BY_ID
 from .evaluation import evaluate
-from .sarvam import PipelineError, SPEAKER, STT_MODEL, TTS_MODEL, run_pipeline
+from .sarvam import PipelineError, PRO_TEXT_LIMIT, STT_MODEL, run_pipeline
 
 app = FastAPI(title="SvaraTrace", version="0.1.0")
 app.include_router(auth_router)
@@ -23,10 +23,16 @@ class RunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     case_id: str = Field(min_length=1, max_length=64)
     mode: Literal["fixture", "live"] = "fixture"
+    tts_model: Literal["flash", "pro"] = "flash"
 
 
 def live_available() -> bool:
     return auth_required() and os.getenv("SVARATRACE_LIVE_ENABLED", "").lower() == "true" and bool(os.getenv("SARVAM_API_KEY", "").strip())
+
+
+def pro_available() -> bool:
+    """Configuration flag only; actual provider access is verified per live call."""
+    return live_available() and os.getenv("SVARATRACE_PRO_ENABLED", "").lower() == "true"
 
 
 def max_live_runs() -> int:
@@ -44,13 +50,14 @@ _live_runs = 0
 
 @app.get("/api/health")
 def health():
-    return {"live_available": live_available()}
+    return {"live_available": live_available(), "pro_available": pro_available()}
 
 
 @app.get("/api/cases")
 def list_cases():
     return {"cases": [
-        {"id": case.id, "language": case.language, "text": case.text, "entities": list(case.entities)}
+        {"id": case.id, "language": case.language, "text": case.text, "entities": list(case.entities),
+         "reference": case.reference, "pro_only": case.pro_only, "expected_affect": case.expected_affect}
         for case in CASES
     ]}
 
@@ -64,6 +71,10 @@ def run(request: RunRequest, http_request: Request):
         raise HTTPException(404, "Unknown curated test case.")
     audio_url = None
     latency = None
+    selected_model = None
+    speaker = None
+    request_ids = {}
+    warnings = []
     if request.mode == "fixture":
         transcript = case.fixture_transcript
         model = "synthetic fixture (no API)"
@@ -71,29 +82,44 @@ def run(request: RunRequest, http_request: Request):
     else:
         if not live_available():
             raise HTTPException(503, "Live mode unavailable. Configure workspace authentication and a server-side API key, then explicitly enable live testing.")
+        if case.pro_only and request.tts_model != "pro":
+            raise HTTPException(422, "Tagged expression tests require Bulbul Pro.")
+        if request.tts_model == "pro":
+            if not pro_available():
+                raise HTTPException(503, "Pro preview not enabled. Confirm your access and set SVARATRACE_PRO_ENABLED=true on the server.")
+            if len(case.text) > PRO_TEXT_LIMIT:
+                raise HTTPException(422, "Pro text exceeds 500 characters, including tags.")
         global _live_runs
         with _lock:
             if _live_runs >= max_live_runs():
                 raise HTTPException(429, "Process-local live run limit reached.")
             _live_runs += 1  # Reserve first; failed calls may still consume credits.
         try:
-            audio, transcript, latency = run_pipeline(case, os.environ["SARVAM_API_KEY"].strip())
+            result = run_pipeline(case, os.environ["SARVAM_API_KEY"].strip(), tts_model=request.tts_model)
         except PipelineError as exc:
             raise HTTPException(502, str(exc)) from None
+        audio, transcript, latency = result.audio, result.transcript, result.latency_ms
+        selected_model = request.tts_model
+        speaker = result.speaker
+        request_ids = result.request_ids
+        warnings = list(result.warnings)
         audio_id = uuid4().hex
         with _lock:
             _audio_cache[audio_id] = audio
             while len(_audio_cache) > 16:
                 _audio_cache.popitem(last=False)
         audio_url = "/api/audio/" + audio_id
-        model = TTS_MODEL + " → " + STT_MODEL
-        notes = f"Round-trip metric; voice={SPEAKER}, STT mode={case.stt_mode}. Transcript mismatches may be caused by TTS, ASR, or formatting; validate by listening. Not a naturalness score."
-    wer, checks = evaluate(case.text, transcript, case.entities)
+        model = result.model + " → " + STT_MODEL
+        notes = f"Round-trip metric; voice={speaker}, STT mode={case.stt_mode}. Transcript mismatches may be caused by TTS, ASR, or formatting; validate by listening. Not a naturalness score."
+    if case.pro_only:
+        notes += " Markup is excluded from the lexical reference. " + (case.expected_affect or "Listen to judge the intended expression.") + " Affect is not measured."
+    wer, checks = evaluate(case.reference, transcript, case.entities)
     return {
         "case_id": case.id, "mode": request.mode, "model": model,
-        "reference": case.text, "transcript": transcript, "wer": wer,
+        "reference": case.reference, "transcript": transcript, "wer": wer,
         "entity_checks": checks, "latency_ms": latency, "audio_url": audio_url,
-        "notes": notes,
+        "notes": notes, "tts_model": selected_model, "speaker": speaker,
+        "request_ids": request_ids, "warnings": warnings, "expected_affect": case.expected_affect,
     }
 
 

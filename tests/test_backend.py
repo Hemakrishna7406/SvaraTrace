@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from backend import auth, main
 from backend.cases import CASES, CASE_BY_ID
 from backend.evaluation import entity_present, tokens, word_error_rate
-from backend.sarvam import PipelineError, run_pipeline
+from backend.sarvam import PipelineError, PipelineResult, run_pipeline
 
 
 class TestEvaluation(unittest.TestCase):
@@ -35,7 +35,7 @@ class TestEvaluation(unittest.TestCase):
         self.assertEqual(len(CASE_BY_ID), len(CASES))
         for case in CASES:
             for entity in case.entities:
-                self.assertTrue(entity_present(entity, case.text), (case.id, entity))
+                self.assertTrue(entity_present(entity, case.reference), (case.id, entity))
 
 
 class TestApi(unittest.TestCase):
@@ -66,7 +66,7 @@ class TestApi(unittest.TestCase):
 
     def test_disabled_and_unknown(self):
         with patch.dict(os.environ, {"SVARATRACE_LIVE_ENABLED": "false", "SARVAM_API_KEY": "test"}):
-            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False})
+            self.assertEqual(self.client.get("/api/health").json(), {"live_available": False, "pro_available": False})
             self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode": "live"}).status_code, 503)
         self.assertEqual(self.client.post("/api/runs", json={"case_id": "bad", "mode": "fixture"}).status_code, 404)
         self.assertEqual(self.client.post("/api/runs", json={"case_id": "en-01", "mode": "other"}).status_code, 422)
@@ -74,7 +74,7 @@ class TestApi(unittest.TestCase):
     def test_live_audio_and_budget(self):
         with patch.dict(os.environ, {"SVARATRACE_LIVE_ENABLED": "true", "SARVAM_API_KEY": "test", "SVARATRACE_MAX_LIVE_RUNS": "1", "SVARATRACE_PASSWORD":"fixture-test-password"}):
             self.assertEqual(self.client.post("/api/auth/login", json={"password":"fixture-test-password"}).status_code, 200)
-            with patch.object(main, "run_pipeline", return_value=(b"audio-test", "The appointment is with Dr Rao at 4 PM.", 120)):
+            with patch.object(main, "run_pipeline", return_value=PipelineResult(b"audio-test", "The appointment is with Dr Rao at 4 PM.", 120, "bulbul:v4-flash", "simran_en_customer", {}, ())):
                 r = self.client.post("/api/runs", json={"case_id": "en-01", "mode": "live"})
                 self.assertEqual(r.status_code, 200)
                 result = r.json()
@@ -110,10 +110,10 @@ class TestAdapter(unittest.TestCase):
             return httpx.Response(200, json={"transcript": "ok"})
 
         with httpx.Client(transport=httpx.MockTransport(handler)) as c:
-            result, transcript, latency = run_pipeline(CASE_BY_ID["en-01"], "test", client=c)
-        self.assertEqual(result, audio)
-        self.assertEqual(transcript, "ok")
-        self.assertGreaterEqual(latency, 0)
+            result = run_pipeline(CASE_BY_ID["en-01"], "test", client=c)
+        self.assertEqual(result.audio, audio)
+        self.assertEqual(result.transcript, "ok")
+        self.assertGreaterEqual(result.latency_ms, 0)
         self.assertEqual(observed, ["/text-to-speech", "/speech-to-text"])
 
     def test_provider_errors_hide_response_body(self):
