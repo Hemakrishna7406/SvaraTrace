@@ -6,6 +6,20 @@
     cases: [], selected: null, mode: "fixture", liveAvailable: false,
     loading: true, busy: false, casesError: "", runError: "", runs: new Map(),
   };
+  const isPreview = window.__SVARATRACE_PREVIEW__ === true;
+  const session = { required: null, authenticated: false, checking: null, signing: false };
+  let routeVersion = 0;
+  let workspaceVersion = 0;
+  let workspaceLoaded = false;
+  let workspaceLoading = null;
+  const product = {
+    landing: $("landing"), signin: $("signin"), workspace: $("workbench"),
+    navHome: $("nav-home"), navWorkspace: $("nav-workspace"), signout: $("signout-button"),
+    notice: $("global-notice"), previewNotice: $("preview-notice"), heroOpen: $("hero-open"),
+    signinTitle: $("signin-title"), signinStatus: $("signin-status"), signinForm: $("signin-form"),
+    signinError: $("signin-error"), password: $("workspace-password"), signinSubmit: $("signin-submit"),
+    retry: $("signin-retry"), previewContinue: $("signin-preview-continue"), skip: $("skip-link"),
+  };
   const refs = {
     connection: $("connection"), connectionText: $("connection-text"), count: $("queue-count"),
     filter: $("language-filter"), search: $("case-search"), queueStatus: $("queue-status"),
@@ -47,7 +61,7 @@
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(path, {
-        ...options, signal: controller.signal,
+        ...options, credentials: "same-origin", cache: "no-store", signal: controller.signal,
         headers: { Accept: "application/json", ...options.headers },
       });
       let data;
@@ -56,7 +70,11 @@
         if (!response.ok) throw new Error(`Request failed (HTTP ${response.status}).`);
         throw new Error("The server returned an invalid JSON response.");
       }
-      if (!response.ok) throw new Error(messageFor(data, response.status));
+      if (!response.ok) {
+        const failure = new Error(messageFor(data, response.status));
+        failure.status = response.status;
+        throw failure;
+      }
       return data;
     } catch (err) {
       if (controller.signal.aborted) {
@@ -170,8 +188,8 @@
   }
 
   function renderConnection(status, content) {
-    refs.connection.dataset.state = status;
-    refs.connectionText.textContent = content;
+    refs.connection.dataset.state = isPreview ? "fixture" : status;
+    refs.connectionText.textContent = isPreview ? "Offline fixture preview" : content;
   }
 
   function showState(title, copy) {
@@ -299,13 +317,15 @@
   }
 
   async function refresh() {
+    const version = workspaceVersion;
     state.loading = true;
     state.casesError = "";
     renderQueue(); renderCase(); renderControls();
     const [caseResponse, healthResponse] = await Promise.allSettled([
       api("/api/cases").then(normalizeCases), api("/api/health"),
     ]);
-    state.liveAvailable = healthResponse.status === "fulfilled" && healthResponse.value?.live_available === true;
+    if (version !== workspaceVersion) return;
+    state.liveAvailable = !isPreview && healthResponse.status === "fulfilled" && healthResponse.value?.live_available === true;
     renderConnection(state.liveAvailable ? "live" : healthResponse.status === "fulfilled" ? "fixture" : "offline",
       state.liveAvailable ? "Live API configured" : healthResponse.status === "fulfilled"
         ? "Fixture mode available" : "Server health unavailable");
@@ -330,6 +350,7 @@
     const item = currentCase();
     if (!item || state.busy || state.loading || (state.mode === "live" && !state.liveAvailable)) return;
     const mode = state.mode;
+    const version = workspaceVersion;
     state.busy = true;
     state.runError = "";
     renderQueue(); renderControls(); renderResult();
@@ -338,13 +359,18 @@
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({case_id: item.id, mode}),
       }, 120000);
+      if (version !== workspaceVersion) return;
       const validated = validateRun(data, item.id, mode);
       state.runs.set(runKey(item.id, mode), {data: validated, timestamp: new Date().toISOString()});
     } catch (err) {
+      if (version !== workspaceVersion) return;
+      if (session.required && err.status === 401) { expireSession(); return; }
       state.runError = err.message || "Evaluation failed. No new result was recorded.";
     } finally {
-      state.busy = false;
-      renderQueue(); renderControls(); renderResult();
+      if (version === workspaceVersion) {
+        state.busy = false;
+        renderQueue(); renderControls(); renderResult();
+      }
     }
   }
 
@@ -381,5 +407,229 @@
     refs.audioEmpty.textContent = "The audio artifact could not be played. The transcript evidence is still available.";
     refs.audioEmpty.hidden = false;
   });
-  refresh();
+  function clearWorkspace() {
+    workspaceVersion++;
+    workspaceLoaded = false;
+    workspaceLoading = null;
+    state.cases = [];
+    state.selected = null;
+    state.mode = "fixture";
+    state.liveAvailable = false;
+    state.loading = true;
+    state.busy = false;
+    state.casesError = "";
+    state.runError = "";
+    state.runs.clear();
+    refs.search.value = "";
+    const all = element("option", "", "All languages");
+    all.value = "";
+    refs.filter.replaceChildren(all);
+    refs.modeSwitch.querySelector('input[value="fixture"]').checked = true;
+    clearAudio();
+    renderQueue(); renderCase(); renderResult(); renderControls();
+  }
+
+  function setNotice(message) {
+    product.notice.textContent = message;
+    product.notice.hidden = !message;
+  }
+
+  function showView(view) {
+    product.landing.hidden = view !== "home";
+    product.signin.hidden = view !== "signin";
+    product.workspace.hidden = view !== "workspace";
+    refs.connection.hidden = view !== "workspace";
+    for (const [link, active] of [[product.navHome, view === "home"], [product.navWorkspace, view !== "home"]]) {
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    product.signout.hidden = isPreview || !session.required || !session.authenticated;
+    product.signout.disabled = session.signing;
+    document.title = view === "home" ? "SvaraTrace | Speech quality"
+      : view === "signin" ? "Workspace access | SvaraTrace" : "SvaraTrace | Voice evaluation workbench";
+  }
+
+  function signinMessage(text = "") {
+    product.signinError.textContent = text;
+    product.signinError.hidden = !text;
+  }
+
+  function renderSignin({ checking = false, unavailable = false, preview = false } = {}) {
+    product.previewContinue.hidden = !preview;
+    if (preview) {
+      product.signinTitle.textContent = "Sign in to the workbench";
+      product.signinStatus.textContent = "Sign-in design preview. Authentication is inactive in this offline file.";
+      product.signinForm.hidden = false;
+      product.retry.hidden = true;
+    } else if (checking) {
+      product.signinTitle.textContent = "Checking workspace access";
+      product.signinStatus.textContent = "Verifying whether this workspace requires sign-in.";
+      product.signinForm.hidden = true;
+      product.retry.hidden = true;
+    } else if (unavailable) {
+      product.signinTitle.textContent = "Workspace connection unavailable";
+      product.signinStatus.textContent = "Could not verify workspace access. Retry when the server is running.";
+      product.signinForm.hidden = true;
+      product.retry.hidden = false;
+    } else {
+      product.signinTitle.textContent = "Sign in to the workbench";
+      product.signinStatus.textContent = "This workspace is protected by an operator-configured password.";
+      product.signinForm.hidden = false;
+      product.retry.hidden = true;
+    }
+    product.signinSubmit.disabled = session.signing || preview;
+    product.password.disabled = session.signing || preview;
+  }
+
+  function validateSession(data) {
+    if (!data || typeof data.required !== "boolean" || typeof data.authenticated !== "boolean") {
+      throw new Error("The server did not return a valid authentication state.");
+    }
+    return { required: data.required, authenticated: data.authenticated };
+  }
+
+  async function readSession() {
+    if (isPreview) {
+      session.required = false;
+      session.authenticated = false;
+      return { required: false, authenticated: false };
+    }
+    if (session.checking) return session.checking;
+    session.checking = api("/api/auth/session", {}, 10000).then(validateSession);
+    try {
+      const result = await session.checking;
+      const lostAccess = session.required && session.authenticated && result.required && !result.authenticated;
+      session.required = result.required;
+      session.authenticated = result.authenticated;
+      if (lostAccess) clearWorkspace();
+      return result;
+    } finally { session.checking = null; }
+  }
+
+  function replaceRoute(hash) {
+    if (location.hash === hash) return;
+    try { history.replaceState(null, "", hash); }
+    catch { location.hash = hash; }
+  }
+
+  async function openWorkspace() {
+    replaceRoute("#workspace");
+    showView("workspace");
+    if (!workspaceLoaded && !workspaceLoading) {
+      const version = workspaceVersion;
+      const loading = refresh().then(() => {
+        if (version === workspaceVersion) workspaceLoaded = !state.casesError;
+      });
+      workspaceLoading = loading;
+      try { await loading; }
+      finally { if (workspaceLoading === loading) workspaceLoading = null; }
+    }
+  }
+
+  async function route() {
+    const version = ++routeVersion;
+    const hash = location.hash || "#home";
+    if (!["#signin", "#workspace"].includes(hash)) {
+      showView("home");
+      if (hash === "#how-it-works") $("how-it-works").scrollIntoView({ block: "start" });
+      return;
+    }
+    showView("signin");
+    signinMessage("");
+    if (isPreview && hash === "#signin") {
+      renderSignin({ preview: true });
+      return;
+    }
+    renderSignin({ checking: true });
+    try {
+      const data = await readSession();
+      if (version !== routeVersion) return;
+      if (data.required && !data.authenticated) {
+        replaceRoute("#signin");
+        renderSignin();
+      } else {
+        await openWorkspace();
+      }
+    } catch {
+      if (version !== routeVersion) return;
+      renderSignin({ unavailable: true });
+    }
+  }
+
+  function expireSession() {
+    session.authenticated = false;
+    clearWorkspace();
+    replaceRoute("#signin");
+    showView("signin");
+    signinMessage("Your workspace session expired. Sign in again to continue.");
+    renderSignin();
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    if (session.signing || isPreview || session.required !== true) return;
+    const password = product.password.value;
+    if (!password) return;
+    const version = routeVersion;
+    session.signing = true;
+    signinMessage("");
+    renderSignin();
+    try {
+      const result = validateSession(await api("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({password}),
+      }, 15000));
+      session.required = result.required;
+      session.authenticated = result.authenticated;
+      if (session.required && !session.authenticated) throw new Error("The server did not establish a workspace session.");
+      product.password.value = "";
+      if (version === routeVersion) await openWorkspace();
+      else showView(product.landing.hidden ? (product.workspace.hidden ? "signin" : "workspace") : "home");
+    } catch (err) {
+      product.password.value = "";
+      signinMessage(err.status === 401 ? "Incorrect workspace password. Try again."
+        : err.status === 429 ? "Too many attempts. Wait before trying again."
+        : "Sign-in could not be verified. Check the server and retry.");
+    } finally {
+      session.signing = false;
+      renderSignin();
+      product.signout.disabled = false;
+    }
+  }
+
+  async function signOut() {
+    if (session.signing || !session.authenticated || !session.required) return;
+    session.signing = true;
+    product.signout.disabled = true;
+    setNotice("");
+    try {
+      const result = validateSession(await api("/api/auth/logout", { method: "POST" }));
+      if (result.required && result.authenticated) throw new Error("The server did not end the session.");
+      session.authenticated = false;
+      session.required = result.required;
+      clearWorkspace();
+      replaceRoute("#home");
+      showView("home");
+      setNotice("");
+      product.navWorkspace.focus();
+    } catch {
+      setNotice("Sign-out could not be confirmed. Retry to end the workspace session.");
+    } finally {
+      session.signing = false;
+      product.signout.disabled = false;
+    }
+  }
+
+  product.previewNotice.hidden = !isPreview;
+  if (isPreview) product.heroOpen.firstChild.textContent = "Open fixture preview ";
+  product.signinForm.addEventListener("submit", signIn);
+  product.signout.addEventListener("click", signOut);
+  product.retry.addEventListener("click", route);
+  product.skip.addEventListener("click", (event) => {
+    event.preventDefault();
+    const visible = [product.landing, product.signin, product.workspace].find((main) => !main.hidden);
+    if (visible) { visible.tabIndex = -1; visible.focus({ preventScroll: true }); visible.scrollIntoView({ block: "start" }); }
+  });
+  window.addEventListener("hashchange", route);
+  route();
 })();

@@ -10,18 +10,88 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#workbench">Skip to workbench</a>
+  <a class="skip" href="#main-content" id="skip-link">Skip to content</a>
   <header class="header">
     <div class="shell header-inner">
-      <a class="brand" href="/" aria-label="SvaraTrace home">
+      <a class="brand" href="#home" aria-label="SvaraTrace home">
         <span class="brand-wordmark">Svara<span>Trace</span></span>
         <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-subtitle">Speech QA</span>
       </a>
-      <div class="connection" id="connection" role="status"><span class="status-dot" aria-hidden="true"></span><span id="connection-text">Connecting to workbench</span></div>
+      <nav class="product-nav" aria-label="Product navigation">
+        <a href="#home" id="nav-home" aria-current="page">Overview</a>
+        <a href="#workspace" id="nav-workspace">Workspace</a>
+        <button type="button" id="signout-button" class="nav-signout" hidden>Sign out</button>
+      </nav>
+      <div class="connection" id="connection" role="status" hidden><span class="status-dot" aria-hidden="true"></span><span id="connection-text">Connecting to workbench</span></div>
     </div>
   </header>
-  <main id="workbench" class="shell">
+  <div id="main-content" tabindex="-1"></div>
+  <div class="global-notice shell" id="global-notice" role="alert" hidden></div>
+  <main id="landing" class="shell landing" aria-labelledby="landing-title">
+    <p class="preview-notice" id="preview-notice" hidden>Offline fixture preview — no live model calls or account sign-in. <a href="#signin">Inspect the sign-in screen.</a></p>
+    <section class="landing-hero">
+      <div class="hero-copy">
+        <p class="product-kicker">Speech quality, built for Indian languages</p>
+        <h1 id="landing-title">Find speech failures before they reach production.</h1>
+        <p class="hero-description">SvaraTrace gives developers a reproducible way to test pronunciation, critical entities and transcription accuracy across synthesized speech.</p>
+        <div class="hero-actions">
+          <a href="#workspace" id="hero-open" class="primary-button">Open workbench <span aria-hidden="true">→</span></a>
+          <a href="#how-it-works" class="hero-link">See how it works <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="hero-footnote">Designed for deterministic checks, accountable results and human review.</p>
+      </div>
+      <div class="hero-specimen" aria-label="Illustrative speech test workflow">
+        <div class="specimen-top"><span>Evaluation workflow</span><span>Illustrative example</span></div>
+        <div class="specimen-prompt">
+          <p class="specimen-label">Input prompt</p>
+          <p lang="ta" class="specimen-text">நாளை காலை 9 மணிக்கு Chennai Central வர வேண்டும்.</p>
+          <div class="specimen-entities"><span>Critical entities</span><strong>9</strong><strong>Chennai Central</strong></div>
+        </div>
+        <ol class="specimen-steps">
+          <li><span>01</span><div><strong>Synthesize</strong><p>Generate the requested speech with Bulbul.</p></div></li>
+          <li><span>02</span><div><strong>Recognize</strong><p>Transcribe the returned audio with Saaras.</p></div></li>
+          <li><span>03</span><div><strong>Evaluate</strong><p>Compare words and critical entities; then listen.</p></div></li>
+        </ol>
+        <p class="specimen-caption">This illustration is a workflow, not a model result.</p>
+      </div>
+    </section>
+
+    <section class="landing-process" id="how-it-works" aria-labelledby="process-title">
+      <div class="landing-section-heading"><h2 id="process-title">From a test case to reproducible evidence</h2><p>Three steps. No invented scores.</p></div>
+      <ol class="process-list">
+        <li><span class="process-index">01</span><div><h3>Choose a case</h3><p>Select curated prompts, language mixes and critical entities that matter to a real application.</p></div></li>
+        <li><span class="process-index">02</span><div><h3>Run the evaluation</h3><p>Use the offline fixture mode without API credits, or a configured live integration for genuine audio and transcripts.</p></div></li>
+        <li><span class="process-index">03</span><div><h3>Review and share</h3><p>Inspect generated audio, word error rate and entity checks. Export the evidence to reproduce a reported issue.</p></div></li>
+      </ol>
+    </section>
+    <footer class="footer landing-footer">
+      <span>SvaraTrace <span aria-hidden="true">·</span> Reproducible speech evaluation</span>
+      <span>Fixture runs are demonstrations, not model benchmarks.</span>
+    </footer>
+  </main>
+  <main id="signin" class="shell signin-view" aria-labelledby="signin-title" hidden>
+    <div class="signin-copy">
+      <span class="signin-context">SvaraTrace / Workspace</span>
+      <h1 id="signin-title">Sign in to the workbench</h1>
+      <p>Access the speech evaluation workspace, run configured tests and inspect the resulting evidence.</p>
+      <a class="hero-link" href="#home">← Back to overview</a>
+    </div>
+    <section class="signin-panel" aria-labelledby="signin-form-heading">
+      <h2 id="signin-form-heading">Workspace access</h2>
+      <p class="signin-help" id="signin-status" role="status">Checking workspace access…</p>
+      <p class="notice error signin-error" id="signin-error" role="alert" hidden></p>
+      <form id="signin-form" hidden>
+        <label for="workspace-password">Workspace password</label>
+        <input type="password" id="workspace-password" name="password" autocomplete="current-password" required aria-describedby="signin-help">
+        <p class="signin-hint" id="signin-help">Use the password provided by this workspace’s operator. Never share API credentials here.</p>
+        <button class="primary-button signin-submit" id="signin-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+      <button class="secondary-button auth-retry" id="signin-retry" type="button" hidden>Retry connection</button>
+      <a class="hero-link preview-continue" id="signin-preview-continue" href="#workspace" hidden>Open fixture workspace →</a>
+    </section>
+  </main>
+  <main id="workbench" class="shell" hidden>
     <div class="intro">
       <p class="eyebrow"><span aria-hidden="true">01</span> / MODEL EVALUATION</p>
       <h1>Listen. Measure. Improve.</h1>
