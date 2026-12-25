@@ -46,7 +46,8 @@ def record_run(result: dict, *, path: Path | None = None) -> None:
         "run_id", "created_at", "case_id", "mode", "model", "reference", "transcript",
         "wer", "entity_checks", "latency_ms", "notes", "tts_model", "speaker", "expected_affect",
     )}
-    safe.update({"audio_url": None, "request_ids": {}, "warnings": [], "history_saved": True})
+    safe.update({"language_code": case.language_code, "base_language": case.base_language, "code_mixed": case.code_mixed,
+                 "audio_url": None, "request_ids": {}, "warnings": [], "history_saved": True})
     payload = json.dumps(safe, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     # A pathological provider transcript should not fill local storage.
     if len(payload.encode("utf-8")) > 32_768:
@@ -75,4 +76,11 @@ def read_runs(*, include_live: bool, path: Path | None = None, limit: int = READ
         rows = conn.execute("SELECT payload FROM evidence" + where +
                             " ORDER BY created_at DESC, run_id DESC LIMIT ?",
                             (max(1, min(MAX_ROWS, limit)),)).fetchall()
-    return [json.loads(row[0]) for row in rows]
+    runs = [json.loads(row[0]) for row in rows]
+    for run in runs:
+        case = CASE_BY_ID.get(run.get("case_id"))
+        if case is not None:
+            run.setdefault("language_code", case.language_code)
+            run.setdefault("base_language", case.base_language)
+            run.setdefault("code_mixed", case.code_mixed)
+    return runs

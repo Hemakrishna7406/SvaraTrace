@@ -60,7 +60,9 @@ def health():
 def list_cases():
     return {"cases": [
         {"id": case.id, "language": case.language, "text": case.text, "entities": list(case.entities),
-         "reference": case.reference, "pro_only": case.pro_only, "expected_affect": case.expected_affect}
+         "reference": case.reference, "pro_only": case.pro_only, "expected_affect": case.expected_affect,
+         "language_code": case.language_code, "base_language": case.base_language,
+         "code_mixed": case.code_mixed, "pro_support_status": "candidate_unverified"}
         for case in CASES
     ]}
 
@@ -114,6 +116,8 @@ def run(request: RunRequest, http_request: Request):
         audio_url = "/api/audio/" + audio_id
         model = result.model + " → " + STT_MODEL
         notes = f"Round-trip metric; voice={speaker}, STT mode={case.stt_mode}. Transcript mismatches may be caused by TTS, ASR, or formatting; validate by listening. Not a naturalness score."
+    if request.tts_model == "pro" and request.mode == "live":
+        notes += " This run is per-case preview evidence only; other language and voice combinations are not validated by it."
     if case.pro_only:
         notes += " Markup is excluded from the lexical reference. " + (case.expected_affect or "Listen to judge the intended expression.") + " Affect is not measured."
     wer, checks = evaluate(case.reference, transcript, case.entities)
@@ -121,6 +125,7 @@ def run(request: RunRequest, http_request: Request):
         "run_id": uuid4().hex, "created_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         "case_id": case.id, "mode": request.mode, "model": model,
         "reference": case.reference, "transcript": transcript, "wer": wer,
+        "language_code": case.language_code, "base_language": case.base_language, "code_mixed": case.code_mixed,
         "entity_checks": checks, "latency_ms": latency, "audio_url": audio_url,
         "notes": notes, "tts_model": selected_model, "speaker": speaker,
         "request_ids": request_ids, "warnings": warnings, "expected_affect": case.expected_affect,

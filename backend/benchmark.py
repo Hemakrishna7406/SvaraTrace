@@ -36,7 +36,8 @@ def fixture_benchmark() -> dict:
     runs = []
     for case in CASES:
         wer, checks = evaluate(case.reference, case.fixture_transcript, case.entities)
-        runs.append({"case_id": case.id, "language": case.language, "reference": case.reference,
+        runs.append({"case_id": case.id, "language": case.language, "language_code": case.language_code,
+                     "base_language": case.base_language, "code_mixed": case.code_mixed, "reference": case.reference,
                      "transcript": case.fixture_transcript, "wer": wer, "entity_checks": checks,
                      "expected_affect": case.expected_affect, "mode": "fixture"})
     return {"mode": "fixture", "status": "synthetic_smoke_only", "case_count": len(runs),
@@ -72,6 +73,7 @@ def compare_saved_live(rows: list[dict], config: GateConfig = GateConfig()) -> d
     pairs = []
     regressions = []
     langs = set()
+    bases = set()
     for case in eligible:
         flash, pro = latest.get((case.id, "flash")), latest.get((case.id, "pro"))
         if flash is None or pro is None:
@@ -83,8 +85,10 @@ def compare_saved_live(rows: list[dict], config: GateConfig = GateConfig()) -> d
         pairs.append({"case_id": case.id, "language": case.language, "flash_wer": fw, "pro_wer": pw,
                       "wer_delta": pw - fw, "flash_run_id": flash["run_id"], "pro_run_id": pro["run_id"]})
         langs.add(case.language)
+        bases.add(case.base_language)
     coverage = len(pairs) / len(eligible)
     missing = sorted({case.language for case in eligible} - langs)
+    missing_bases = sorted({case.base_language for case in eligible} - bases)
     enough = len(pairs) >= config.min_pairs and coverage >= config.min_coverage and not missing
     avg_flash = mean(p["flash_wer"] for p in pairs) if pairs else None
     avg_pro = mean(p["pro_wer"] for p in pairs) if pairs else None
@@ -100,6 +104,7 @@ def compare_saved_live(rows: list[dict], config: GateConfig = GateConfig()) -> d
     return {
         "mode": "saved_live_comparison", "status": status, "paired_cases": len(pairs),
         "eligible_cases": len(eligible), "coverage": coverage, "missing_languages": missing,
+        "missing_base_languages": missing_bases,
         "flash_mean_wer": avg_flash, "pro_mean_wer": avg_pro, "mean_wer_delta": avg_delta,
         "worst_case_wer_delta": worst, "entity_regressions": regressions, "pairs": pairs,
         "thresholds": {"min_pairs": config.min_pairs, "min_coverage": config.min_coverage,
