@@ -14,7 +14,7 @@ from .evaluation import evaluate
 from .history import read_live_run
 from .sarvam import TTS_MODEL, PRO_TTS_MODEL, STT_MODEL
 from .triage import TriageError, analyze_evidence
-from .semantic import AdapterError, translate_evidence, evaluate_prism
+from .semantic import AdapterError, translate_evidence, evaluate_prism, translation_model
 
 router = APIRouter(prefix="/api/runs")
 _lock = Lock()
@@ -83,9 +83,9 @@ def advisory(request: Request, response: Response, action: Literal["analysis", "
             validate_wav(audio)
         except DictateError as exc:
             raise HTTPException(422, str(exc)) from None
-    # English translation and code-mixed unsupported states make no provider
-    # calls and do not consume the translation action budget.
-    needs_provider = action != "translation" or (not evidence["code_mixed"] and evidence["language_code"] != "en-IN")
+    # English/unclassified/unsupported translation makes no calls; the
+    # same eligibility function selects the provider model and reserves budget.
+    needs_provider = action != "translation" or translation_model(evidence) is not None
     if needs_provider:
         with _lock:
             if _attempts.get(action, 0) >= max_attempts(action):

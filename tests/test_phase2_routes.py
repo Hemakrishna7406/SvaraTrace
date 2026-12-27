@@ -66,7 +66,7 @@ class TestPhase2Routes(unittest.TestCase):
             self.assertNotIn(case.reference.encode(),request.content)
             return httpx.Response(200,json={"model":DICTATE_MODEL,"transcript":upstream.transcript,"text":case.reference,
                 "language_code":"en-IN","degraded":None,"corrections":[],
-                "usage":{"audio_duration_s":0.1,"words":9,"llm_input_tokens":30,"llm_output_tokens":9}})
+                "usage":{"audio_duration_s":0.1,"words":9}})
         with httpx.Client(transport=httpx.MockTransport(handler)) as provider:
             with patch.object(advisory,"evaluate_dictate",side_effect=lambda a,e,k:evaluate_dictate(a,e,k,client=provider)):
                 result=self.client.post(path)
@@ -74,6 +74,8 @@ class TestPhase2Routes(unittest.TestCase):
                 data=result.json()["result"]
                 self.assertEqual(data["finished_score"]["wer"],0)
                 self.assertGreater(data["raw_score"]["wer"],0)
+                self.assertEqual(data["missing_usage_fields"], ["llm_input_tokens", "llm_output_tokens"])
+                self.assertIsNone(data["usage"]["llm_input_tokens"])
                 self.assertEqual(self.client.post(path).status_code,429)
         self.assertEqual(observed,["/v2/dictate"])
         self.assertEqual(advisory._attempts,{"dictate":1})

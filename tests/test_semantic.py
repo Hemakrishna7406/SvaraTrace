@@ -68,8 +68,24 @@ class SemanticProviderTests(unittest.TestCase):
         self.assertEqual(result["transcript_translation"], "Nine")
         self.assertFalse(reqs)
 
+    def test_mixed_mayura_formal_english_no_fallback(self):
+        evidence = dict(EVIDENCE, code_mixed=True, reference="Priya கிட்ட 250 கொடுங்க",
+                        transcript="Priya கிட்ட 350 கொடுங்க")
+        def handler(req):
+            payload = json.loads(req.content)
+            self.assertEqual(payload["model"], "mayura:v1")
+            self.assertEqual(payload["mode"], "formal")
+            self.assertEqual(payload["source_language_code"], "ta-IN")
+            self.assertEqual(payload["target_language_code"], "en-IN")
+            return httpx.Response(200, json={"translated_text": payload["input"].replace("கிட்ட", "").replace("கொடுங்க", "Give"), "source_language_code": "ta-IN"})
+        result, reqs = self.run_mock(translate_evidence, handler, evidence)
+        self.assertEqual(len(reqs), 2)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["model"], "mayura:v1")
+        self.assertIn("not yet validated", result["notes"])
+
     def test_mixed_and_unknown_no_call(self):
-        for fields in ({"code_mixed": True}, {"code_mixed": None}, {"language_code": "xx-IN"},
+        for fields in ({"code_mixed": True, "reference": "x"*1001}, {"code_mixed": True, "language_code": "en-IN"}, {"code_mixed": None}, {"language_code": "xx-IN"},
                        {"language_code": ["ta-IN"]}):
             with self.subTest(fields=fields):
                 result, reqs = self.run_mock(translate_evidence, lambda _: self.fail("No call expected"),

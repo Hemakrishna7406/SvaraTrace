@@ -66,10 +66,10 @@ def _usage(value, duration: float) -> dict:
         raise DictateError("Dictate returned invalid audio duration.")
     result = {"audio_duration_s": float(secs)}
     for field in ("words", "llm_input_tokens", "llm_output_tokens"):
-        if field not in value:
-            raise DictateError("Dictate returned incomplete usage.")
-        count = value[field]
-        if field != "words" and count is None:
+        # Provider metadata can omit counts even when the text is valid.
+        # Keep unknown counts null; never infer them from the transcript.
+        count = value.get(field)
+        if count is None:
             result[field] = None
         elif type(count) is int and 0 <= count <= 1_000_000:
             result[field] = count
@@ -111,13 +111,16 @@ def _parse(body: dict, api_key: str, duration: float, language: str, mode: str) 
     notes = ("Dictate finishing did not complete; finished text is raw fallback, not a successful cleanup."
              if degraded else
              "Dictate raw recognition and finished text from the same cached audio. Cleanup may alter wording or meaning.")
+    missing_usage_fields = [f for f in ("words", "llm_input_tokens", "llm_output_tokens") if usage[f] is None]
+    if missing_usage_fields:
+        notes += " Some provider usage counts are unavailable; no cost or token estimate was inferred."
     if not transcript.strip() and not text.strip():
         notes += " No speech text was returned."
     return {
         "model": DICTATE_MODEL, "status": "degraded" if degraded else "completed",
         "language_code": detected, "requested_language_code": language, "mode": mode,
         "transcript": transcript, "text": text, "degraded": degraded,
-        "corrections": corrections, "usage": usage, "notes": notes,
+        "corrections": corrections, "usage": usage, "missing_usage_fields": missing_usage_fields, "notes": notes,
     }
 
 
