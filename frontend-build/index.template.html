@@ -16,10 +16,12 @@
         if (preference === "light" || preference === "dark") theme = preference;
       } catch (_) { /* Storage may be unavailable; retain light mode. */ }
       document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
       document.documentElement.style.colorScheme = theme;
     })();
   </script>
   <link rel="stylesheet" href="/styles.css">
+  <script src="/dashboard-runtime.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -188,6 +190,7 @@
       <div class="workspace-title"><h1 id="workspace-title">Benchmark runner</h1><p id="workspace-description">Select a curated case, choose a run mode, and evaluate the transcript.</p></div>
       <div id="workspace-case-context" class="workspace-case-context" hidden></div>
     </div>
+    <section class="dashboard-summary" aria-label="Benchmark overview"><div id="boardui-dashboard-overview" hidden></div></section>
     <div class="workbench dashboard-grid" id="workspace-grid" data-details="false">
       <div class="queue-slot"><aside class="queue" aria-labelledby="queue-heading">
         <div class="queue-head">
@@ -263,6 +266,7 @@
         </div>
         <div id="result" hidden>
           <div class="result-meta"><span id="result-mode" class="mode-badge"></span><span id="result-model"></span><span id="result-time"></span></div>
+          <div id="boardui-evidence-metrics" hidden></div>
           <dl class="metrics">
             <div><dt>Word error rate</dt><dd id="metric-wer">—</dd><span class="metric-note">Transcription comparison</span></div>
             <div><dt>Entities matched</dt><dd id="metric-entities">—</dd><span class="metric-note">Exact matching</span></div>
@@ -315,6 +319,7 @@
               <div class="advisory-action" data-phase="unavailable" data-selected="false"><div class="advisory-state" id="advisory-prism-state">Unavailable</div><button type="button" id="advisory-prism" class="secondary-button" aria-describedby="advisory-prism-state advisory-prism-hint" aria-pressed="false" disabled>Review meaning with Prism</button><p class="advisory-hint fine-print" id="advisory-prism-hint"></p></div>
               <div class="advisory-action" data-phase="unavailable" data-selected="false"><div class="advisory-state" id="advisory-dictate-state">Unavailable</div><button type="button" id="advisory-dictate" class="secondary-button" aria-describedby="advisory-dictate-state advisory-dictate-hint" aria-pressed="false" disabled>Compare Dictate raw &amp; finished</button><p class="advisory-hint fine-print" id="advisory-dictate-hint"></p></div>
             </div>
+            <template id="advisory-spinner-template"></template>
             <p id="advisory-status" class="fine-print" role="status"></p>
             <div id="advisory-result" class="advisory-result" hidden></div>
           </section>
@@ -332,8 +337,9 @@
       </section>
 
       <section class="history-panel" id="run-history" aria-labelledby="history-heading">
-      <div class="history-heading"><div><p class="overline">Evidence log</p><h2 id="history-heading" tabindex="-1">Run history</h2><p>Inspect completed evaluations; saved runs retain transcript evidence, not audio.</p></div><div class="history-controls"><label for="history-scope">Show<select id="history-scope"><option value="all">All cases</option><option value="selected">Selected case</option></select></label><button id="history-refresh" class="secondary-button" type="button">Refresh history</button></div></div>
+      <div class="history-heading"><div><p class="overline">Evidence log</p><h2 id="history-heading" tabindex="-1">Run history</h2><p>Inspect completed evaluations; saved runs retain transcript evidence, not audio.</p></div><div class="history-controls"><div id="boardui-history-scope" hidden></div><label for="history-scope">Show<select id="history-scope"><option value="all">All cases</option><option value="selected">Selected case</option></select></label><button id="history-refresh" class="secondary-button" type="button">Refresh history</button></div></div>
       <p class="history-status" id="history-status" role="status">Loading run history…</p>
+      <div id="boardui-history-table" hidden></div>
       <div class="history-scroll" id="history-scroll" tabindex="0" role="region" aria-label="Scrollable run history table" hidden>
         <table class="history-table"><caption class="sr-only">Completed evaluations, newest first</caption><thead><tr><th scope="col">Completed</th><th scope="col">Case</th><th scope="col">Mode / model</th><th scope="col">WER</th><th scope="col">Entities</th><th scope="col">Evidence</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody id="history-rows"></tbody></table>
       </div>
@@ -387,6 +393,10 @@
         </div>
       </section>
     </div>
+    <section class="recent-ledger" aria-label="Recent evaluation runs">
+      <div class="recent-ledger-heading"><div><p class="overline">Evidence ledger</p><h2>Recent evaluations</h2><p>Five latest completed evaluations, with source and exact lexical metrics.</p></div><button type="button" id="recent-history-open" class="secondary-button">View run history</button></div>
+      <div id="boardui-recent-runs" hidden></div>
+    </section>
     <footer class="footer">
       <span>SvaraTrace <span aria-hidden="true">·</span> Reproducible speech evaluation</span>
       <nav class="footer-nav" aria-label="Footer navigation"><a href="#home">Overview</a><a href="#workspace">Workspace</a><a href="https://github.com/Hemakrishna7406/SvaraTrace" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>

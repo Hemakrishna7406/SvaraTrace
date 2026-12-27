@@ -20,7 +20,7 @@ assert.match(output,/lucide lucide-languages/);
 assert.match(css,/text-body-medium/);
 assert.match(css,/bg-button-primary/);
 assert.doesNotMatch(output,/<script[^>]+src="https?:/);
-const hash = () => createHash("sha256").update(read("../frontend/index.html")).update(read("../frontend/boardui.css")).digest("hex");
+const hash = () => createHash("sha256").update(read("../frontend/index.html")).update(read("../frontend/boardui.css")).update(read("../frontend/dashboard-runtime.js")).digest("hex");
 const before = hash();
 execFileSync(process.execPath, ["build.mjs"], {cwd:new URL(".",import.meta.url),stdio:"inherit"});
 assert.equal(hash(),before,"generated artifacts are reproducible");

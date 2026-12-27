@@ -15,7 +15,7 @@ class TestFrontendCache(unittest.TestCase):
                 response = client.get(route)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.headers.get("cache-control"), "no-store")
-                for asset in ("app.js", "styles.css", "boardui.css", "product-design.css"):
+                for asset in ("app.js", "dashboard-runtime.js", "styles.css", "boardui.css", "product-design.css"):
                     body = (ROOT / asset).read_bytes()
                     expected = hashlib.sha256(body).hexdigest()[:16]
                     self.assertIn(f'/{asset}?v={expected}', response.text)

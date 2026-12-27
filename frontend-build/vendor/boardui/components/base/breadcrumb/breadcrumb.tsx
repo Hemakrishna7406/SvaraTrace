@@ -1,7 +1,7 @@
+// SvaraTrace native hash-link adapter of official CLI source.
 import { Children, Fragment, isValidElement } from "react";
 import type { ComponentType, ReactNode, Ref } from "react";
-// SvaraTrace adapter: use local hash links and Lucide rather than Next.js.
-import { ChevronRight as ChevronRightSmall } from "lucide-react";
+import { ChevronRightSmall } from "@/components/foundations/icons/chevrons";
 import { cx } from "@/utils/cx";
 
 /**

@@ -462,6 +462,31 @@
   --color-map-bar:                var(--color-accent-200);
   --color-map-bar-hover:          var(--color-accent-300);
   --color-map-bar-now:            var(--color-accent-500);
+  /* Stocks widgets: a price that rose or fell, the line, its text and the
+   * area wash under the line. Lime and rose, as the delta chips. */
+  --color-stock-up:               var(--color-lime-500);
+  --color-stock-up-text:          var(--color-lime-700);
+  --color-stock-down:             var(--color-rose-500);
+  --color-stock-down-text:        var(--color-rose-600);
+  /* The simple stock widgets (Figma): green and red, the line in 500 and
+   * the change in 600, a step lighter on dark glass. */
+  --color-stock-rise:             var(--color-green-500);
+  --color-stock-rise-text:        var(--color-green-600);
+  --color-stock-fall:             var(--color-red-500);
+  --color-stock-fall-text:        var(--color-red-600);
+  /* A falling wash fades to white on light glass, as in Figma. */
+  --color-stock-fall-wash-end:    var(--color-white);
+  /* A faint hairline round the glass tiles, so their lit-from-above rim doesn't
+   * leave the lower edges melting into a light page. */
+  --color-stock-tile-edge:        rgb(0 0 0 / 0.04);
+  /* The heat map, from a sharp fall to a sharp rise, around flat. */
+  --color-stock-heat-down-3:      var(--color-rose-300);
+  --color-stock-heat-down-2:      var(--color-rose-200);
+  --color-stock-heat-down-1:      var(--color-rose-100);
+  --color-stock-heat-flat:        var(--color-neutral-100);
+  --color-stock-heat-up-1:        var(--color-lime-100);
+  --color-stock-heat-up-2:        var(--color-lime-200);
+  --color-stock-heat-up-3:        var(--color-lime-300);
 }
 
 .dark {
@@ -705,6 +730,23 @@
   --color-map-bar:                var(--color-accent-800);
   --color-map-bar-hover:          var(--color-accent-700);
   --color-map-bar-now:            var(--color-accent-500);
+  --color-stock-up:               var(--color-lime-400);
+  --color-stock-up-text:          var(--color-lime-400);
+  --color-stock-down:             var(--color-rose-400);
+  --color-stock-down-text:        var(--color-rose-400);
+  --color-stock-rise:             var(--color-green-500);
+  --color-stock-rise-text:        var(--color-green-400);
+  --color-stock-fall:             var(--color-red-500);
+  --color-stock-fall-text:        var(--color-red-400);
+  --color-stock-fall-wash-end:    var(--color-red-500);
+  --color-stock-tile-edge:        transparent;
+  --color-stock-heat-down-3:      var(--color-rose-700);
+  --color-stock-heat-down-2:      color-mix(in srgb, var(--color-rose-800) 70%, var(--color-neutral-900));
+  --color-stock-heat-down-1:      color-mix(in srgb, var(--color-rose-950) 60%, var(--color-neutral-900));
+  --color-stock-heat-flat:        var(--color-neutral-800);
+  --color-stock-heat-up-1:        color-mix(in srgb, var(--color-lime-950) 60%, var(--color-neutral-900));
+  --color-stock-heat-up-2:        color-mix(in srgb, var(--color-lime-800) 70%, var(--color-neutral-900));
+  --color-stock-heat-up-3:        var(--color-lime-700);
 }
 
 /* Non-default accents (data-accent set by the accent engine) can land on a
@@ -934,6 +976,23 @@
   --color-map-bar:                var(--color-map-bar);
   --color-map-bar-hover:          var(--color-map-bar-hover);
   --color-map-bar-now:            var(--color-map-bar-now);
+  --color-stock-up:                var(--color-stock-up);
+  --color-stock-up-text:           var(--color-stock-up-text);
+  --color-stock-down:              var(--color-stock-down);
+  --color-stock-down-text:         var(--color-stock-down-text);
+  --color-stock-rise:              var(--color-stock-rise);
+  --color-stock-rise-text:         var(--color-stock-rise-text);
+  --color-stock-fall:              var(--color-stock-fall);
+  --color-stock-fall-text:         var(--color-stock-fall-text);
+  --color-stock-fall-wash-end:     var(--color-stock-fall-wash-end);
+  --color-stock-tile-edge:         var(--color-stock-tile-edge);
+  --color-stock-heat-down-3:       var(--color-stock-heat-down-3);
+  --color-stock-heat-down-2:       var(--color-stock-heat-down-2);
+  --color-stock-heat-down-1:       var(--color-stock-heat-down-1);
+  --color-stock-heat-flat:         var(--color-stock-heat-flat);
+  --color-stock-heat-up-1:         var(--color-stock-heat-up-1);
+  --color-stock-heat-up-2:         var(--color-stock-heat-up-2);
+  --color-stock-heat-up-3:         var(--color-stock-heat-up-3);
 }
 
 /* ---------------------------------------------------------------------------

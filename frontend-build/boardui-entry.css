@@ -1,6 +1,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "./vendor/boardui/styles/theme.css";
 @import "./vendor/boardui/styles/typography.css";
+@import "./boardui-table.css";
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./vendor/boardui/components/base/buttons/button.tsx";
 @source "./vendor/boardui/components/base/divider/divider.tsx";
@@ -11,3 +12,6 @@
 
 @source "./vendor/boardui/components/application/dashboard/workbench-shell.tsx";
 @source "./vendor/boardui/components/base/breadcrumb/breadcrumb.tsx";
+
+@source "./dashboard-runtime.tsx";
+@source "./vendor/boardui/components";

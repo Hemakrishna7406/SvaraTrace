@@ -5,6 +5,7 @@ import { Button, ButtonLink } from "./vendor/boardui/components/base/buttons/but
 import { Divider } from "./vendor/boardui/components/base/divider/divider";
 import { DashboardFrame, DashboardNavItem } from "./vendor/boardui/components/application/dashboard/workbench-shell";
 import { Breadcrumb, BreadcrumbItem } from "./vendor/boardui/components/base/breadcrumb/breadcrumb";
+import { Spinner } from "./vendor/boardui/components/base/spinner/spinner";
 import { Counter } from "./vendor/boardui/components/base/badges/counter";
 import { Activity, ArrowRight, AudioLines, ClipboardCheck, Languages, ShieldCheck, FlaskConical, ChartNoAxesCombined, Download, History, Layers3, LockKeyhole, RefreshCw, PanelsTopLeft, GitCompareArrows, ClipboardList, Boxes } from "lucide-react";
 const render = (node: React.ReactNode) => renderToStaticMarkup(node);
@@ -17,7 +18,7 @@ const controls: Record<string, React.ComponentType<any> | null> = {
   "document-submit": null, "document-status": null, "voice-import": null,
   "advisory-analysis": ChartNoAxesCombined, "advisory-translation": Languages,
   "advisory-prism": ShieldCheck, "advisory-dictate": AudioLines,
-  "specimen-prev": null, "specimen-next": null,
+  "specimen-prev": null, "specimen-next": null, "recent-history-open": History,
   "jump-case": null, "jump-evidence": null, "jump-compare": null, "jump-history": null, "jump-suites": null,
 };
 const navIcons: Record<string, React.ComponentType<any>> = {"jump-case":FlaskConical,"jump-evidence":AudioLines,"jump-compare":GitCompareArrows,"jump-history":ClipboardList,"jump-suites":Boxes};
@@ -57,5 +58,6 @@ html = html.replace('<li><span class="process-index">02</span>', '<li>'+render(<
 html = html.replace('<li><span class="process-index">03</span>', '<li>'+render(<span className="process-icon"><ClipboardCheck size={22} aria-hidden="true"/></span>)+'<span class="process-index">03</span>');
 html = html.replace('<link rel="stylesheet" href="/styles.css">','<link rel="stylesheet" href="/boardui.css">\n  <link rel="stylesheet" href="/styles.css">\n  <link rel="stylesheet" href="/product-design.css">');
 html = html.replace(/<div class="workspace-breadcrumb" id="workspace-breadcrumb">[\s\S]*?<\/div>/,render(<div className="workspace-breadcrumb" id="workspace-breadcrumb"><Breadcrumb><BreadcrumbItem href="#home" icon={PanelsTopLeft}>SvaraTrace</BreadcrumbItem><BreadcrumbItem current><span id="workspace-breadcrumb-label">Benchmark runner</span></BreadcrumbItem></Breadcrumb></div>));
+html = html.replace('<template id="advisory-spinner-template"></template>', '<template id="advisory-spinner-template">'+render(<Spinner size="xs" aria-hidden className="boardui-loading-glyph"/>)+'</template>');
 html = html.replace(/<!-- dashboard frame start -->\s*<!-- sidebar start -->([\s\S]*?)<!-- sidebar end -->\s*<!-- content start -->([\s\S]*?)<!-- content end -->\s*<!-- dashboard frame end -->/,(_match,sidebar,content)=>render(<DashboardFrame sidebar={<div dangerouslySetInnerHTML={{__html:sidebar}}/>}><div dangerouslySetInnerHTML={{__html:content}}/></DashboardFrame>));
 writeFileSync(new URL("../frontend/index.html", import.meta.url), html);

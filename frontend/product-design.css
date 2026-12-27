@@ -266,3 +266,52 @@ body:has(#workbench:not([hidden])) .header .shell {max-width:1760px;width:calc(1
 :root[data-theme=dark] .workspace-breadcrumb a {color:#b9cfc2}
 #workbench .dashboard-grid h2:focus:not(:focus-visible) {outline:none}
 @media(max-width:850px) {body:has(#workbench:not([hidden])) .header .shell {width:calc(100% - 24px)}}
+
+/* Real runtime BoardUI dashboard modules; the legacy native nodes are kept
+   only as fail-safe fallback if the JavaScript island cannot initialize. */
+#workbench .workspace-topbar {padding:8px 0 14px;margin:0 0 16px;background:transparent;border-radius:0}
+#workbench .workspace-title h1 {font-size:clamp(26px,2.3vw,36px)}
+#workbench .workspace-title p {font-size:14px}
+#workbench .dashboard-summary {display:none;margin:0 0 20px}
+#workbench[data-workspace-view=case] .dashboard-summary:has(#boardui-dashboard-overview[data-ready=true]) {display:block}
+.svara-dashboard-kpis {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.svara-dashboard-kpis > section,.svara-evidence-kpis > section {
+  min-width:0;min-height:128px;padding:16px!important;background:var(--surface)!important;border:1px solid var(--line);border-radius:13px;box-shadow:0 1px 2px var(--shadow-soft)
+}
+.svara-dashboard-kpis > section > span,.svara-evidence-kpis > section > span {background:var(--teal-pale)!important;color:var(--teal-dark)!important}
+.svara-dashboard-kpis p,.svara-evidence-kpis p {margin:0}
+.svara-dashboard-kpis .text-title-1-medium,.svara-evidence-kpis .text-title-1-medium {font-size:clamp(23px,2.2vw,32px);font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.2}
+#workbench .dashboard-grid .case-list {max-height:330px;min-height:0}
+#workbench .dashboard-grid .case-button {padding:9px 14px}
+#workbench .dashboard-grid .case-panel .input-text {min-height:48px}
+#workbench .dashboard-grid .case-panel .reference-panel {padding:16px}
+#workbench .dashboard-grid .case-panel .run-controls {margin-top:16px;padding-top:16px;gap:12px}
+#workbench .dashboard-grid .case-panel .case-toolbar {margin-bottom:16px;padding-bottom:14px}
+#workbench .dashboard-grid .case-panel {padding:20px}
+#workbench .dashboard-grid .queue-head {padding:16px 16px 12px}
+#workbench .dashboard-grid .queue .filter-row {padding:0 16px 12px}
+.recent-ledger {display:none;padding:20px 24px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-top:16px}
+#workbench[data-workspace-view=case] .recent-ledger:has(#boardui-recent-runs[data-ready=true]) {display:block}
+.recent-ledger-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.recent-ledger-heading h2 {font-size:19px;font-weight:650;letter-spacing:-.02em;margin:0 0 4px}
+.recent-ledger-heading p:last-child {font-size:12px;color:var(--ink-subtle);margin:0}
+.svara-ledger {border:0;width:100%;white-space:normal}
+.svara-ledger th {color:var(--ink-subtle);background:var(--surface-muted)}
+.svara-ledger td {color:var(--ink);vertical-align:middle}
+.svara-ledger button {border:1px solid var(--line-control);background:var(--surface);color:var(--ink);border-radius:8px}
+.svara-case-key {font-family:var(--mono);font-size:12px}
+.run-model-cell {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.run-model-cell > span:first-child {display:inline-flex;gap:5px;align-items:center}
+.run-model-cell > span:last-child {font-size:12px}
+.dashboard-empty {margin:12px 0;color:var(--ink-subtle);line-height:1.5}
+#run-history[data-boardui-table=ready] #history-scroll {display:none!important}
+#run-history[data-boardui-filter=ready] label[for=history-scope] {display:none!important}
+#boardui-history-scope {min-width:130px}
+#result[data-boardui-metrics=ready] .metrics {display:none!important}
+#boardui-evidence-metrics {margin:18px 0}
+.svara-evidence-kpis {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.advisory-action[data-phase=running] .advisory-state:has(.boardui-loading-glyph)::before {display:none}
+.boardui-loading-glyph {vertical-align:middle;margin-inline-end:5px;color:var(--teal)!important}
+:root[data-theme=dark] .svara-ledger button {background:var(--surface);color:var(--ink)}
+@media(max-width:1150px){.svara-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:620px){.svara-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.svara-dashboard-kpis > section{padding:12px!important;min-height:110px}.svara-evidence-kpis{grid-template-columns:1fr}.recent-ledger{padding:16px}.recent-ledger-heading{align-items:flex-start;flex-direction:column}.recent-ledger-heading .secondary-button{min-height:44px}}

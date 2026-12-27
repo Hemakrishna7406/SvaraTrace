@@ -8,7 +8,8 @@ try {
  await build({entryPoints:["render.tsx"], bundle:true, platform:"node", format:"esm", packages:"external", jsx:"automatic", alias:{"@":"./vendor/boardui"}, outfile:".render-build.mjs", absWorkingDir:cwd});
  execFileSync(process.execPath, [".render-build.mjs"], {cwd,stdio:"inherit"});
  execFileSync(process.execPath, ["node_modules/@tailwindcss/cli/dist/index.mjs","-i","./boardui-entry.css","-o","../frontend/boardui.css","--minify"], {cwd,stdio:"inherit"});
- const assets = ["app.js", "styles.css", "boardui.css", "product-design.css"];
+ await build({entryPoints:["dashboard-runtime.tsx"],bundle:true,platform:"browser",format:"iife",jsx:"automatic",alias:{"@":"./vendor/boardui"},outfile:"../frontend/dashboard-runtime.js",absWorkingDir:cwd,minify:true,legalComments:"eof",define:{"process.env.NODE_ENV":'"production"'}});
+ const assets = ["app.js", "dashboard-runtime.js", "styles.css", "boardui.css", "product-design.css"];
  const digest = name => createHash("sha256").update(readFileSync(new URL("../frontend/" + name, import.meta.url))).digest("hex").slice(0,16);
  const target = new URL("../frontend/index.html",import.meta.url);
  let html = readFileSync(target,"utf8");

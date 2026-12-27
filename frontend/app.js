@@ -286,6 +286,22 @@
       actionCell.append(inspect); row.append(actionCell);
       return row;
     }));
+    // React BoardUI dashboard uses the same real, de-duplicated evidence records.
+    // Keep native DOM fallback and allow old JS/CSS/browser clients to work.
+    if (window.SvaraTraceDashboard) {
+      const info = record => ({key:record.key,caseId:record.data.case_id,mode:record.data.mode,
+        model:record.data.model,time:formatTime(record.timestamp),wer:metricWer(record.data),
+        entities:metricEntities(record.data),source:sourceLabel(record)});
+      const loaded = !state.loading && !state.casesError;
+      window.SvaraTraceDashboard.summary({cases:loaded?String(state.cases.length):"—",
+        categories:loaded?String(new Set(state.cases.map(item=>item.language)).size):"—",
+        fixture:String(records.filter(record=>record.data.mode==="fixture").length),
+        live:String(records.filter(record=>record.data.mode==="live").length),
+        historyPartial:!state.historyReady||state.historyLoading});
+      window.SvaraTraceDashboard.history(shown.map(info),records.slice(0,5).map(info),state.busy,
+        refs.historyScope.value,key=>{refs.historyScope.value=key;renderHistory();},
+        key=>{const record=allRecords().find(item=>item.key===key);if(record)inspectRecord(record);});
+    }
   }
   function comparable(flash, pro) {
     return Boolean(flash && pro && flash.data.case_id === pro.data.case_id
@@ -529,6 +545,7 @@
   }
 
   function showState(title, copy) {
+    window.SvaraTraceDashboard?.evidence(null);
     refs.result.hidden = true;
     refs.observationDetail.hidden = true;
     refs.advisorySection.hidden = true;
@@ -589,6 +606,7 @@
     refs.entities.textContent = data.entity_checks.length ? `${matched}/${data.entity_checks.length}` : "—";
     refs.latency.textContent = data.latency_ms != null ? (data.latency_ms < 1000
       ? `${Math.round(data.latency_ms)} ms` : `${(data.latency_ms / 1000).toFixed(2)} s`) : "—";
+    window.SvaraTraceDashboard?.evidence({wer:refs.wer.textContent,entities:refs.entities.textContent,latency:refs.latency.textContent,fixture:data.mode==="fixture"});
     renderAudio(stored.source === "history" ? null : data.audio_url, data.mode, stored.source);
     const language = runLanguage(data);
     setSpeechLanguage(refs.resultReference, language);
@@ -649,6 +667,10 @@
       card.dataset.selected = String(selected === action);
       const badge = card.querySelector(".advisory-state");
       badge.textContent = phases[view.phase] + (selected === action ? " · Last selected" : "");
+      if (view.busy && typeof document !== "undefined") {
+        const spinner = document.getElementById("advisory-spinner-template");
+        if (spinner?.content) badge.prepend(spinner.content.cloneNode(true));
+      }
       const hint = card.querySelector(".advisory-hint");
       hint.textContent = view.reason || (view.phase === "running" ? "Waiting for the provider response. Credits may be consumed."
         : view.stored?.error || (view.phase === "skipped" ? view.stored.result.notes || "No provider request was needed."
@@ -1636,6 +1658,7 @@
     function apply(next, persist = false) {
       theme = next === "dark" ? "dark" : "light";
       root.dataset.theme = theme;
+      root.classList.toggle("dark", theme === "dark");
       root.style.colorScheme = theme;
       const dark = theme === "dark";
       toggle.setAttribute("aria-pressed", dark ? "true" : "false");
@@ -1752,6 +1775,7 @@
     const visible = [product.landing, product.signin, product.workspace].find((main) => !main.hidden);
     if (visible) { visible.tabIndex = -1; visible.focus({ preventScroll: true }); visible.scrollIntoView({ block: "start" }); }
   });
+  $("recent-history-open")?.addEventListener("click", () => $("jump-history").click());
   showWorkspacePanel("case");
   window.addEventListener("hashchange", route);
   route();

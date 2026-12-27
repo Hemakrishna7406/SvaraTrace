@@ -1,5 +1,5 @@
 // Derived from BoardUI MIT DashboardSidebar/NavItem and AppShell, commit
-// 8190cb4318307e7c3ed193e2a6bc6c18fcc73517. The original starter uses Next.js
+// 8190cb4318307e7c3ed193e2a6bc6c18fcc73517; NavItem rechecked against official 0.5.13 CLI output. The original starter uses Next.js
 // routing and account menus; SvaraTrace ports its floating sidebar, primary
 // row component and content frame to native buttons to preserve the workbench
 // controller. No unrelated Pro UI, example account data or demo metrics.
