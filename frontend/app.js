@@ -251,6 +251,7 @@
   function inspectRecord(record) {
     if (state.busy) return;
     state.inspected = record;
+    showWorkspacePanel("evidence");
     renderResult();
     renderControls();
     refs.evidenceHeading.focus({ preventScroll: true });
@@ -462,6 +463,7 @@
   function renderCase() {
     const item = currentCase();
     refs.heading.textContent = state.loading ? "Loading test suite…" : item ? "Evaluate speech" : "No case selected";
+    syncWorkspaceContext();
     refs.language.textContent = item ? [item.language, providerLanguage(item), item.code_mixed === true ? "English code-mixed" : ""].filter(Boolean).join(" · ") : "";
     refs.caseId.hidden = !item;
     refs.caseId.textContent = item?.id ?? "";
@@ -504,7 +506,7 @@
     }
     refs.run.disabled = state.loading || state.busy || !currentCase() || (state.mode === "live" && !liveModelAvailable());
     refs.runLabel.textContent = state.busy ? "Evaluating…" : "Run evaluation";
-    refs.runIcon.textContent = state.busy ? "…" : "▶";
+    refs.runIcon.textContent = state.busy ? "…" : "▶︎";
     refs.modeNote.textContent = state.mode === "live" ? (liveModelAvailable() ? "Uses configured Sarvam API credits" : "Selected model is unavailable; use a fixture or another case.") : "Synthetic fixture · no API credits used";
     refs.runError.hidden = !state.runError;
     refs.runError.textContent = state.runError;
@@ -517,7 +519,9 @@
   }
 
   function syncDetailVisibility() {
-    const visible = !refs.observationDetail.hidden || !refs.comparisonDetail.hidden;
+    const panel = product.workspace.dataset.workspaceView || "case";
+    const visible = panel === "evidence" ? !refs.observationDetail.hidden
+      : panel === "compare" ? !refs.comparisonDetail.hidden : false;
     refs.detailPanel.hidden = !visible;
     refs.workspaceGrid.dataset.details = visible ? "true" : "false";
   }
@@ -543,6 +547,7 @@
   }
 
   function renderResult() {
+    syncWorkspaceContext();
     const stored = viewedRun();
     refs.returnCurrent.hidden = !state.inspected;
     refs.resultHeading.textContent = state.inspected ? "Inspected run evidence" : "Run evidence";
@@ -1194,6 +1199,10 @@
       const record = sessionRecord(validated);
       state.runs.set(runKey(item.id, mode, model), record);
       state.sessionRuns.set(record.key, record);
+      if (!product.workspace.hidden && product.workspace.dataset.workspaceView === "case") {
+        showWorkspacePanel("evidence");
+        window.scrollTo({top:0,behavior:"auto"});
+      }
     } catch (err) {
       if (version !== workspaceVersion) return;
       if (session.required && err.status === 401) { expireSession(); return; }
@@ -1204,6 +1213,7 @@
       if (version === workspaceVersion) {
         state.busy = false;
         renderQueue(); renderControls(); renderResult(); renderAuxiliary();
+        if (product.workspace.dataset.workspaceView === "evidence") refs.evidenceHeading.focus({preventScroll:true});
       }
     }
   }
@@ -1282,6 +1292,7 @@
     refs.audioEmpty.hidden = false;
   });
   function clearWorkspace() {
+    showWorkspacePanel("case");
     workspaceVersion++;
     workspaceLoaded = false;
     workspaceLoading = null;
@@ -1332,6 +1343,38 @@
   function setNotice(message) {
     product.notice.textContent = message;
     product.notice.hidden = !message;
+  }
+
+  const workspaceViews = {
+    case: ["jump-case", "Benchmark runner", "Select a curated case, choose a run mode, and evaluate the transcript."],
+    evidence: ["jump-evidence", "Run evidence", "Inspect measured lexical results, critical entities and available audio."],
+    compare: ["jump-compare", "Model comparison", "Compare completed Flash and Pro runs for the selected case."],
+    history: ["jump-history", "Run history", "Inspect saved transcript evidence and current-session evaluations."],
+    suites: ["jump-suites", "Product suites", "Inspect Document AI and Voice Agents in their independent workflows."]
+  };
+  function syncWorkspaceContext() {
+    const panel = product.workspace.dataset.workspaceView || "case";
+    const context = $("workspace-case-context");
+    const run = panel === "evidence" ? viewedRun() : null;
+    const id = run?.data.case_id || currentCase()?.id;
+    const item = state.cases.find(candidate => candidate.id === id);
+    context.hidden = !id || panel === "history" || panel === "suites";
+    context.textContent = id ? [item?.language || run?.data.language, id].filter(Boolean).join(" · ") : "";
+  }
+  function showWorkspacePanel(panel) {
+    if (!workspaceViews[panel]) return;
+    product.workspace.dataset.workspaceView = panel;
+    const [, title, description] = workspaceViews[panel];
+    $("workspace-title").textContent = title;
+    $("workspace-description").textContent = description;
+    $("workspace-breadcrumb-label").textContent = title;
+    for (const [key, [id]] of Object.entries(workspaceViews)) {
+      const button = $(id);
+      if (key === panel) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    syncWorkspaceContext();
+    syncDetailVisibility();
   }
 
   function showView(view) {
@@ -1670,11 +1713,12 @@
   product.signinForm.addEventListener("submit", signIn);
   product.signout.addEventListener("click", signOut);
   product.retry.addEventListener("click", route);
-  for (const [button, heading] of [[$("jump-case"), $("case-heading")], [$("jump-evidence"), $("result-heading")], [$("jump-compare"), $("compare-heading")], [$("jump-history"), $("history-heading")], [$("jump-suites"), $("suites-heading")]]) {
-    button.addEventListener("click", () => {
+  for (const [panel, heading] of [["case", $("case-heading")], ["evidence", $("result-heading")], ["compare", $("compare-heading")], ["history", $("history-heading")], ["suites", $("suites-heading")]]) {
+    $(workspaceViews[panel][0]).addEventListener("click", () => {
       if (product.workspace.hidden) return;
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: "start", behavior: "auto" });
+      showWorkspacePanel(panel);
+      heading.focus({preventScroll:true});
+      window.scrollTo({top:0,behavior:"auto"});
     });
   }
   product.skip.addEventListener("click", (event) => {
@@ -1682,6 +1726,7 @@
     const visible = [product.landing, product.signin, product.workspace].find((main) => !main.hidden);
     if (visible) { visible.tabIndex = -1; visible.focus({ preventScroll: true }); visible.scrollIntoView({ block: "start" }); }
   });
+  showWorkspacePanel("case");
   window.addEventListener("hashchange", route);
   route();
 })();

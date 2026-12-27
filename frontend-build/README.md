@@ -15,3 +15,14 @@ npm test
 ```
 
 The deterministic generated files `../frontend/index.html` and `../frontend/boardui.css` are committed so FastAPI can serve them with its normal Python-only startup. Never edit generated index.html directly; edit index.template.html then rebuild. Product-specific design overrides are in ../frontend/product-design.css. No npm server runs in production.
+
+
+Preview redesign: the free BoardUI Starter dashboard AppShell and DashboardSidebar/NavItem are adapted directly into the application's static React build (`vendor/boardui/components/application/dashboard/workbench-shell.tsx`); the BoardUI Breadcrumb source is also vendored and adapted to native hash navigation and local Lucide icons. The floating navigation rail, selected row, compact dashboard heading and separate runner/evidence/comparison/history/suites pages preserve the controller and server contract, and do not include unrelated example data, account menus or Pro features. The selected workspace page is an accessible presentation state, not a backend state.
+
+Run optional browser regression from repository root with Playwright installed:
+
+```sh
+python frontend-build/browser_smoke.py
+```
+
+Set `SVARATRACE_TEST_CHROMIUM` to an existing Chromium executable and `SVARATRACE_SCREENSHOTS` to a writable output folder to capture real fixture screenshots and one explicitly mocked advisory-state screenshot. All provider flags remain disabled on the real test server.

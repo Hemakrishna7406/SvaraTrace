@@ -3,6 +3,8 @@ Run from repo: python frontend-build/browser_smoke.py
 Requires Playwright and a Chromium executable (SVARATRACE_TEST_CHROMIUM optional).
 """
 import os
+import io
+import wave
 from pathlib import Path
 import socket
 import subprocess
@@ -53,6 +55,7 @@ with tempfile.TemporaryDirectory() as tempdir:
             out = os.getenv("SVARATRACE_SCREENSHOTS")
             def shot(name):
                 if out:
+                    page.wait_for_timeout(180)
                     Path(out).mkdir(parents=True, exist_ok=True)
                     page.screenshot(path=str(Path(out)/name))
             shot("overview-light.png")
@@ -62,17 +65,42 @@ with tempfile.TemporaryDirectory() as tempdir:
             shot("signin-light.png")
             page.locator("#signin-submit.boardui-control").click()
             page.locator("#case-list li").first.wait_for()
-            page.locator("#run-button.boardui-control").click()
+            page.set_viewport_size({"width":1858,"height":950})
+            expect(page.locator("#jump-case")).to_have_attribute("aria-current","page")
+            expect(page.locator("#product-suites")).to_be_hidden()
+            assert page.locator(".dashboard-sidebar .dashboard-nav-row").count() == 5
+            shot("benchmark-runner-light.png")
+            with page.expect_response(lambda response: response.url.endswith("/api/runs") and response.request.method=="POST") as fixture:
+                page.locator("#run-button.boardui-control").click()
+            fixture_data = fixture.value.json()
             page.locator("#export-button:not([disabled])").wait_for()
+            expect(page.locator("#jump-evidence")).to_have_attribute("aria-current","page")
+            expect(page.locator("#selected-case-panel")).to_be_hidden()
+            shot("evidence-light.png")
             assert page.locator("#advisory-section").is_hidden()
             assert page.locator("#run-button").inner_text().strip().endswith("Run evaluation")
+            page.locator("#jump-compare").click()
+            expect(page.locator("#compare-panel")).to_be_visible()
+            expect(page.locator("#run-evidence-panel")).to_be_hidden()
+            page.locator("#jump-history").click()
+            expect(page.locator("#run-history")).to_be_visible()
+            page.locator("#jump-suites").click()
+            expect(page.locator("#product-suites")).to_be_visible()
+            expect(page.locator("#run-history")).to_be_hidden()
+            shot("suites-light.png")
+            page.locator("#jump-case").click()
+            expect(page.locator("#selected-case-panel")).to_be_visible()
             page.locator("#theme-toggle").click()
             assert page.locator("html").get_attribute("data-theme") == "dark"
-            shot("workspace-dark.png")
+            shot("benchmark-runner-dark.png")
             page.set_viewport_size({"width":390,"height":844})
             page.wait_for_timeout(150)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "unexpected horizontal viewport overflow"
             shot("workspace-mobile-dark.png")
+            page.locator("#jump-suites").click()
+            expect(page.locator("#product-suites")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            shot("suites-mobile-dark.png")
             page.locator("#theme-toggle").click()
             assert page.locator("html").get_attribute("data-theme") == "light"
             page.locator("#signout-button").click()
@@ -80,9 +108,54 @@ with tempfile.TemporaryDirectory() as tempdir:
             assert page.locator("#signout-button").is_hidden()
             page.locator("#hero-open").click()
             page.locator("#workspace-password").wait_for()
+            # Mock provider UI state only: no live API request leaves this browser.
+            page.route("**/api/health", lambda route: route.fulfill(json={"live_available":True,"pro_available":True,"analysis_available":True,"translation_available":True,"prism_available":True,"dictate_available":True}))
+            page.route("**/api/runs", lambda route: route.fulfill(json={**fixture_data,"case_id":route.request.post_data_json["case_id"],"mode":"live","tts_model":"flash","model":"Mock provider UI test only","run_id":"a"*32,"history_saved":True,"audio_url":"/api/audio/mock-ui-test"}))
+            page.route("**/api/runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/advisory/analysis",lambda route:route.fulfill(json={"run_id":"a"*32,"action":"analysis","advisory":True,"result":{"summary":"Mock analysis result for UI verification only","differences":[],"possible_causes":[],"next_steps":[]}}))
+            wav = io.BytesIO()
+            with wave.open(wav, "wb") as output:
+                output.setnchannels(1); output.setsampwidth(2); output.setframerate(8000)
+                output.writeframes(b"\x00\x00"*800)
+            page.route("**/api/audio/mock-ui-test",lambda route:route.fulfill(body=wav.getvalue(),content_type="audio/wav"))
+            def advisory_mock(action, result):
+                page.route("**/api/runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/advisory/"+action,lambda route:route.fulfill(json={"run_id":"a"*32,"action":action,"advisory":True,"result":result}))
+            advisory_mock("translation", {"status":"completed","model":"mock","notes":"Mock English review only","reference_translation":"Train at nine","transcript_translation":"Train at nine"})
+            advisory_mock("prism", {"status":"completed","notes":"Mock semantic choices only","meaning_agreement":{"choice":"equivalent","confidence":.5},"critical_meaning":{"choice":"preserved","confidence":.5}})
+            advisory_mock("dictate", {"status":"degraded","notes":"Mock raw fallback only","transcript":"Mock raw text","text":"Mock raw text","usage":{"audio_duration_s":None,"words":None,"llm_input_tokens":None,"llm_output_tokens":None}})
+            page.locator("#workspace-password").fill("fixture-test-password")
+            page.locator("#signin-submit").click()
+            page.locator("#case-list li").first.wait_for()
+            page.locator("#live-mode").check(force=True)
+            page.locator("#run-button").click()
+            page.locator("#advisory-analysis:not([disabled])").wait_for()
+            page.locator("#advisory-analysis").click()
+            expect(page.locator("#advisory-analysis")).to_have_attribute("aria-pressed","true")
+            expect(page.locator("#advisory-analysis-state")).to_contain_text("Completed")
+            page.set_viewport_size({"width":1440,"height":900})
+            page.locator("#workspace-title").evaluate("(element)=>{element.textContent='Mock provider · UI verification only (no live calls)'}")
+            page.locator("#connection-text").evaluate("(element)=>{element.textContent='Mock provider test · no live calls'}")
+            page.locator("#advisory-analysis").scroll_into_view_if_needed()
+            shot("mock-advisory-selected-light.png")
+            for action, expected_state in [("translation","Completed"),("prism","Completed"),("dictate","Degraded")]:
+                button=page.locator("#advisory-"+action)
+                button.click()
+                expect(button).to_have_attribute("aria-pressed","true")
+                expect(page.locator("#advisory-"+action+"-state")).to_contain_text(expected_state)
+                assert page.locator("#advisory-analysis-state").inner_text().startswith("Completed")
+            assert page.locator("#advisory-result article").count() == 4
+            page.locator("#advisory-dictate").scroll_into_view_if_needed()
+            shot("mock-advisory-all-states-light.png")
+            # Explicitly verify a skipped response and a provider error too.
+            advisory_mock("translation",{"status":"unsupported","notes":"Mock unsupported test; provider not called"})
+            page.locator("#advisory-translation").click()
+            expect(page.locator("#advisory-translation-state")).to_contain_text("Skipped")
+            page.route("**/api/runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/advisory/prism",lambda route:route.fulfill(status=502,json={"detail":"Mock provider failure; no paid call"}))
+            page.locator("#advisory-prism").click()
+            expect(page.locator("#advisory-prism-state")).to_contain_text("Failed")
+            assert page.locator("#advisory-result article").count() == 4
             assert not errors, errors
             browser.close()
-        print("Browser smoke passed: workflow tabs, light/dark, auth, fixture run/export availability, mobile width, sign-out; no paid calls.")
+        print("Browser smoke passed: workflow tabs, light/dark, auth, fixture run/export, five workspace views, mobile width, sign-out, all four mock advisory states and retained results; no paid calls.")
     finally:
         server.terminate()
         server.wait(timeout=10)

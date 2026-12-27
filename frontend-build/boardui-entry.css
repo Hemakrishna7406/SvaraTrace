@@ -8,3 +8,6 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant rtl (&:dir(rtl));
 @source inline("text-display-3-semibold text-title-1-semibold text-title-2-semibold text-title-3-semibold text-body-regular text-caption-1-regular");
+
+@source "./vendor/boardui/components/application/dashboard/workbench-shell.tsx";
+@source "./vendor/boardui/components/base/breadcrumb/breadcrumb.tsx";

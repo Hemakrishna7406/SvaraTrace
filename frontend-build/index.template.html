@@ -47,14 +47,14 @@
     <p class="preview-notice" id="preview-notice" hidden>Offline fixture preview — no live model calls or account sign-in. <a href="#signin">Inspect the sign-in screen.</a></p>
     <section class="landing-hero">
       <div class="hero-copy">
-        <p class="product-kicker">Speech quality for Indian languages and code-mixed prompts</p>
-        <h1 id="landing-title">Find speech failures before they reach production.</h1>
-        <p class="hero-description">SvaraTrace gives developers a reproducible way to test pronunciation, critical entities and transcription accuracy across synthesized speech.</p>
+        <p class="product-kicker">Speech quality / India</p>
+        <h1 id="landing-title">A precision workbench for speech AI.</h1>
+        <p class="hero-description">Run controlled speech evaluations across Indian languages, compare model evidence, and diagnose transcript failures before release.</p>
         <div class="hero-actions">
           <a href="#workspace" id="hero-open" class="primary-button">Open workbench <span aria-hidden="true">→</span></a>
           <a href="#how-it-works" id="hero-how-link" class="hero-link">See how it works <span aria-hidden="true">↓</span></a>
         </div>
-        <p class="hero-footnote">Start with fixtures to test the evaluator. Live runs use your configured Sarvam credits; results are never simulated.</p>
+        <div class="hero-proof"><span>Curated Indian-language cases</span><span>Flash / Pro comparison</span><span>Reproducible evidence</span></div><p class="hero-footnote">Start with fixtures to test the evaluator. Live runs use your configured Sarvam credits; results are never simulated.</p>
       </div>
       <div class="hero-specimen" id="landing-specimen" aria-label="Illustrative speech test workflow">
         <div class="specimen-top"><div><span class="specimen-title">Inside an evaluation</span><p>Explore the three stages of a speech test.</p></div><span class="specimen-example-label">Illustrative only</span></div>
@@ -148,7 +148,7 @@
   </main>
   <main id="signin" class="shell signin-view" aria-labelledby="signin-title" hidden>
     <div class="signin-copy">
-      <span class="signin-context">SvaraTrace / Workspace</span>
+      <span class="signin-context">SvaraTrace / Secure workbench</span><div class="signin-mark" aria-hidden="true">SV</div>
       <h1 id="signin-title">Sign in to your workspace.</h1>
       <p>Review completed speech evaluations, run configured model tests, and inspect reproducible evidence from one secure workspace.</p>
       <ul class="signin-facts" aria-label="Workspace controls"><li>Operator-configured access</li><li>Model credentials remain server-side</li><li>Fixture and live results clearly separated</li></ul>
@@ -168,25 +168,30 @@
       <a class="hero-link preview-continue" id="signin-preview-continue" href="#workspace" hidden>Open fixture workspace →</a>
     </section>
   </main>
-  <main id="workbench" class="shell" hidden>
-    <div class="intro workbench-intro">
-      <div class="workbench-title">
-        <p class="eyebrow">Model evaluation</p>
-        <h1>Listen. Measure. Improve.</h1>
-        <p>Reproduce speech cases, compare transcripts, and inspect the evidence.</p>
-      </div>
-      <nav class="workspace-nav" aria-label="Jump to workspace section">
-        <button type="button" id="jump-case" data-workspace-jump="case-heading">Selected case</button>
-        <button type="button" id="jump-evidence" data-workspace-jump="result-heading">Run evidence</button>
-        <button type="button" id="jump-compare" data-workspace-jump="compare-heading">Compare models</button>
-        <button type="button" id="jump-history" data-workspace-jump="history-heading">History</button>
-        <button type="button" id="jump-suites" data-workspace-jump="suites-heading">Product suites</button>
+  <main id="workbench" class="shell workspace-shell" data-workspace-view="case" hidden>
+    <!-- dashboard frame start -->
+    <!-- sidebar start -->
+      <div class="dashboard-identity"><div class="workbench-mark" aria-hidden="true">SV</div><div><strong>Speech evaluation</strong><span>Model workbench</span></div></div>
+      <div class="sidebar-group-label">Workspace</div>
+      <nav class="workspace-nav" aria-label="Workspace views">
+        <button type="button" id="jump-case" data-workspace-jump="case-heading" aria-controls="selected-case-panel" aria-current="page">Benchmark runner</button>
+        <button type="button" id="jump-evidence" data-workspace-jump="result-heading" aria-controls="run-evidence-panel">Run evidence</button>
+        <button type="button" id="jump-compare" data-workspace-jump="compare-heading" aria-controls="compare-panel">Compare models</button>
+        <button type="button" id="jump-history" data-workspace-jump="history-heading" aria-controls="run-history">Run history</button>
+        <button type="button" id="jump-suites" data-workspace-jump="suites-heading" aria-controls="product-suites">Product suites</button>
       </nav>
+      <div class="sidebar-footnote"><span class="sidebar-label">Evaluation scope</span><strong>Indian languages</strong><span>Curated prompts · explicit model calls</span><a href="#home">Product overview ↗</a></div>
+    <!-- sidebar end -->
+    <!-- content start -->
+    <div class="workspace-topbar">
+      <div class="workspace-breadcrumb" id="workspace-breadcrumb"><span id="workspace-breadcrumb-label">Benchmark runner</span></div>
+      <div class="workspace-title"><h1 id="workspace-title">Benchmark runner</h1><p id="workspace-description">Select a curated case, choose a run mode, and evaluate the transcript.</p></div>
+      <div id="workspace-case-context" class="workspace-case-context" hidden></div>
     </div>
     <div class="workbench dashboard-grid" id="workspace-grid" data-details="false">
       <div class="queue-slot"><aside class="queue" aria-labelledby="queue-heading">
         <div class="queue-head">
-          <div><p class="overline">Benchmark</p><h2 id="queue-heading">Test cases</h2></div>
+          <div><p class="overline">01 / Dataset</p><h2 id="queue-heading">Case library</h2></div>
           <span class="count" id="queue-count">—</span>
         </div>
         <div class="filter-row">
@@ -204,7 +209,7 @@
       <section class="evaluation case-panel" id="selected-case-panel" aria-labelledby="case-heading">
         <div class="case-toolbar">
           <div class="case-identity" aria-live="polite">
-            <p class="overline">Selected case</p>
+            <p class="overline">02 / Evaluation setup</p>
             <h2 id="case-heading" tabindex="-1">Loading test suite…</h2>
             <p id="case-language" class="case-language"></p>
           </div>
@@ -240,7 +245,7 @@
           </div>
           <div class="run-action">
             <p class="mode-note" id="mode-note">Synthetic fixture · no API credits used</p>
-            <button type="button" id="run-button" class="primary-button" disabled><span id="run-icon" aria-hidden="true">▶</span><span id="run-label">Run evaluation</span></button>
+            <button type="button" id="run-button" class="primary-button" disabled><span id="run-icon" aria-hidden="true">▶︎</span><span id="run-label">Run evaluation</span></button>
           </div>
         </div>
         <div id="run-error" class="notice error" role="alert" hidden></div>
@@ -248,7 +253,7 @@
 
       <section class="evaluation evidence-panel" id="run-evidence-panel" aria-labelledby="result-heading">
         <div class="results-heading" id="evidence-heading" tabindex="-1">
-          <div class="result-title"><p class="overline">Observation</p><h2 id="result-heading" tabindex="-1">Run evidence</h2></div>
+          <div class="result-title"><p class="overline">Evaluator output</p><h2 id="result-heading" tabindex="-1">Observation</h2></div>
           <div class="result-actions"><button type="button" id="return-current" class="secondary-button" hidden>Back to current</button><button type="button" id="export-button" class="secondary-button" disabled><span aria-hidden="true">↓</span> Export report</button></div>
         </div>
         <p id="inspected-run-note" class="inspected-run-note" role="status" hidden></p>
@@ -387,6 +392,8 @@
       <nav class="footer-nav" aria-label="Footer navigation"><a href="#home">Overview</a><a href="#workspace">Workspace</a><a href="https://github.com/Hemakrishna7406/SvaraTrace" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
       <span>Fixture runs are demonstrations, not model benchmarks.</span>
     </footer>
+  <!-- content end -->
+    <!-- dashboard frame end -->
   </main>
 </body>
 </html>
