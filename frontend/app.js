@@ -520,7 +520,9 @@
 
   function syncDetailVisibility() {
     const panel = product.workspace.dataset.workspaceView || "case";
-    const visible = panel === "evidence" ? !refs.observationDetail.hidden
+    const enhanced = product.workspace.dataset.workspaceEnhanced === "true";
+    const visible = !enhanced ? !refs.observationDetail.hidden || !refs.comparisonDetail.hidden
+      : panel === "evidence" ? !refs.observationDetail.hidden
       : panel === "compare" ? !refs.comparisonDetail.hidden : false;
     refs.detailPanel.hidden = !visible;
     refs.workspaceGrid.dataset.details = visible ? "true" : "false";
@@ -1355,6 +1357,7 @@
   function syncWorkspaceContext() {
     const panel = product.workspace.dataset.workspaceView || "case";
     const context = $("workspace-case-context");
+    if (!context) return; // Older cached HTML: preserve its scroll navigation.
     const run = panel === "evidence" ? viewedRun() : null;
     const id = run?.data.case_id || currentCase()?.id;
     const item = state.cases.find(candidate => candidate.id === id);
@@ -1362,12 +1365,29 @@
     context.textContent = id ? [item?.language || run?.data.language, id].filter(Boolean).join(" · ") : "";
   }
   function showWorkspacePanel(panel) {
-    if (!workspaceViews[panel]) return;
+    if (!workspaceViews[panel]) return false;
+    const titleNode = $("workspace-title");
+    const descriptionNode = $("workspace-description");
+    const crumbNode = $("workspace-breadcrumb-label");
+    const panels = {
+      case: [refs.workspaceGrid.querySelector(".queue-slot"), $("selected-case-panel")],
+      evidence: [$("run-evidence-panel")], compare: [$("compare-panel")],
+      history: [$("run-history")], suites: [$("product-suites")]
+    };
+    if (!titleNode || !descriptionNode || !crumbNode ||
+        Object.values(panels).some(nodes => nodes.some(node => !node))) return false;
+    // Native hidden state ensures the selected content opens even when CSS was
+    // cached from an older release. Old JS cannot set this enhancement marker,
+    // so the stylesheet deliberately leaves all panels reachable in that case.
+    product.workspace.dataset.workspaceEnhanced = "true";
     product.workspace.dataset.workspaceView = panel;
+    for (const [key, nodes] of Object.entries(panels)) {
+      for (const node of nodes) node.hidden = key !== panel;
+    }
     const [, title, description] = workspaceViews[panel];
-    $("workspace-title").textContent = title;
-    $("workspace-description").textContent = description;
-    $("workspace-breadcrumb-label").textContent = title;
+    titleNode.textContent = title;
+    descriptionNode.textContent = description;
+    crumbNode.textContent = title;
     for (const [key, [id]] of Object.entries(workspaceViews)) {
       const button = $(id);
       if (key === panel) button.setAttribute("aria-current", "page");
@@ -1375,6 +1395,7 @@
     }
     syncWorkspaceContext();
     syncDetailVisibility();
+    return true;
   }
 
   function showView(view) {
@@ -1716,9 +1737,14 @@
   for (const [panel, heading] of [["case", $("case-heading")], ["evidence", $("result-heading")], ["compare", $("compare-heading")], ["history", $("history-heading")], ["suites", $("suites-heading")]]) {
     $(workspaceViews[panel][0]).addEventListener("click", () => {
       if (product.workspace.hidden) return;
-      showWorkspacePanel(panel);
+      const switched = showWorkspacePanel(panel);
       heading.focus({preventScroll:true});
-      window.scrollTo({top:0,behavior:"auto"});
+      if (switched) {
+        window.scrollTo({top:0,behavior:"auto"});
+        const bounds = heading.getBoundingClientRect();
+        if (bounds.top > window.innerHeight - 80 || bounds.bottom < 0)
+          heading.scrollIntoView({block:"start",behavior:"auto"});
+      } else heading.scrollIntoView({block:"start",behavior:"auto"});
     });
   }
   product.skip.addEventListener("click", (event) => {

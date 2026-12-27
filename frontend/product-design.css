@@ -137,19 +137,21 @@ body {font-feature-settings:"kern","liga","tnum";letter-spacing:-.008em}
 .workspace-case-context {align-self:center;padding:8px 12px;background:var(--surface-muted);border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:12px;max-width:240px;overflow-wrap:anywhere}
 #workbench .dashboard-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 #workbench .dashboard-grid > * {min-width:0}
-#workbench[data-workspace-view=case] .dashboard-grid {grid-template-columns:minmax(290px,.7fr) minmax(0,1.3fr);grid-template-areas:"queue case"}
-#workbench[data-workspace-view=evidence] .dashboard-grid {grid-template-areas:"evidence" "detail"}
-#workbench[data-workspace-view=compare] .dashboard-grid {grid-template-areas:"compare" "detail"}
-#workbench[data-workspace-view=history] .dashboard-grid {grid-template-areas:"history"}
-#workbench[data-workspace-view=suites] .dashboard-grid {grid-template-areas:"suites"}
-#workbench .dashboard-grid > * {display:none}
-#workbench[data-workspace-view=case] .dashboard-grid > :is(.queue-slot,.case-panel),
-#workbench[data-workspace-view=evidence] .dashboard-grid > :is(.evidence-panel,.detail-panel),
-#workbench[data-workspace-view=compare] .dashboard-grid > :is(.compare-panel,.detail-panel),
-#workbench[data-workspace-view=history] .dashboard-grid > #run-history,
-#workbench[data-workspace-view=suites] .dashboard-grid > #product-suites {display:block}
-#workbench[data-workspace-view=evidence] #comparison-detail,
-#workbench[data-workspace-view=compare] #observation-detail {display:none!important}
+#workbench[data-workspace-enhanced=true][data-workspace-view=case] .dashboard-grid {grid-template-columns:minmax(290px,.7fr) minmax(0,1.3fr);grid-template-areas:"queue case"}
+#workbench[data-workspace-enhanced=true][data-workspace-view=evidence] .dashboard-grid {grid-template-areas:"evidence" "detail"}
+#workbench[data-workspace-enhanced=true][data-workspace-view=compare] .dashboard-grid {grid-template-areas:"compare" "detail"}
+#workbench[data-workspace-enhanced=true][data-workspace-view=history] .dashboard-grid {grid-template-areas:"history"}
+#workbench[data-workspace-enhanced=true][data-workspace-view=suites] .dashboard-grid {grid-template-areas:"suites"}
+#workbench[data-workspace-enhanced=true] .dashboard-grid > * {display:none}
+#workbench:not([data-workspace-enhanced=true]) .dashboard-grid {display:block}
+#workbench:not([data-workspace-enhanced=true]) .dashboard-grid > :not([hidden]) {display:block;margin-bottom:16px}
+#workbench[data-workspace-enhanced=true][data-workspace-view=case] .dashboard-grid > :is(.queue-slot,.case-panel),
+#workbench[data-workspace-enhanced=true][data-workspace-view=evidence] .dashboard-grid > :is(.evidence-panel,.detail-panel),
+#workbench[data-workspace-enhanced=true][data-workspace-view=compare] .dashboard-grid > :is(.compare-panel,.detail-panel),
+#workbench[data-workspace-enhanced=true][data-workspace-view=history] .dashboard-grid > #run-history,
+#workbench[data-workspace-enhanced=true][data-workspace-view=suites] .dashboard-grid > #product-suites {display:block}
+#workbench[data-workspace-enhanced=true][data-workspace-view=evidence] #comparison-detail,
+#workbench[data-workspace-enhanced=true][data-workspace-view=compare] #observation-detail {display:none!important}
 #workbench .queue-slot {grid-area:queue;align-self:start}
 #workbench .case-panel {grid-area:case}
 #workbench #product-suites {grid-area:suites}
@@ -205,7 +207,7 @@ body {font-feature-settings:"kern","liga","tnum";letter-spacing:-.008em}
 @media(max-width:1100px) {
  #workbench.workspace-shell {width:calc(100% - 32px)}
  .workspace-frame {grid-template-columns:190px minmax(0,1fr);gap:15px}
- #workbench[data-workspace-view=case] .dashboard-grid {grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr)}
+ #workbench[data-workspace-enhanced=true][data-workspace-view=case] .dashboard-grid {grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr)}
  #workbench .dashboard-grid .run-options {grid-template-columns:1fr}
  #workbench .dashboard-grid .suite-grid {grid-template-columns:1fr}
 }
@@ -219,7 +221,7 @@ body {font-feature-settings:"kern","liga","tnum";letter-spacing:-.008em}
  .dashboard-sidebar .dashboard-nav-row {justify-content:center;padding:8px 4px;min-height:44px}
  .dashboard-sidebar .dashboard-nav-row > span {display:flex;flex-direction:column;gap:4px;text-align:center;align-items:center}
  .dashboard-sidebar .dashboard-nav-row > span span {white-space:normal;font-size:11px;line-height:1.25;overflow:visible}
- #workbench[data-workspace-view=case] .dashboard-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"queue" "case"}
+ #workbench[data-workspace-enhanced=true][data-workspace-view=case] .dashboard-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"queue" "case"}
  #workbench .dashboard-grid .case-list {max-height:300px;min-height:0}
  #workbench .dashboard-grid .run-options {grid-template-columns:1fr 1fr}
  #landing .landing-hero {grid-template-columns:1fr}

@@ -26,3 +26,8 @@ python frontend-build/browser_smoke.py
 ```
 
 Set `SVARATRACE_TEST_CHROMIUM` to an existing Chromium executable and `SVARATRACE_SCREENSHOTS` to a writable output folder to capture real fixture screenshots and one explicitly mocked advisory-state screenshot. All provider flags remain disabled on the real test server.
+
+
+Frontend upgrade safety: generated HTML contains SHA-256-versioned local stylesheet and JS URLs; the FastAPI static mount disallows caching HTML and requires revalidation of static assets. New navigation uses native hidden states, and the layout only hides inactive views when the matching script has enabled enhancement. Older cached scripts fall back to a reachable scrolling workspace instead of an empty view. If updating from releases before this fix, refresh the page once (Ctrl+F5) after restarting the server; the HTML meta svaratrace-build value identifies the generated asset revision.
+
+Optional stale-asset browser regression: set SVARATRACE_TEST_LEGACY_APP_JS and/or SVARATRACE_TEST_LEGACY_PRODUCT_CSS to local copies from a previous release. The fixture server remains provider-disabled; the test checks direct navigation from a newly authenticated workspace with only one asset deliberately replaced.

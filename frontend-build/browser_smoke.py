@@ -5,6 +5,7 @@ Requires Playwright and a Chromium executable (SVARATRACE_TEST_CHROMIUM optional
 import os
 import io
 import wave
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -66,6 +67,12 @@ with tempfile.TemporaryDirectory() as tempdir:
             page.locator("#signin-submit.boardui-control").click()
             page.locator("#case-list li").first.wait_for()
             page.set_viewport_size({"width":1858,"height":950})
+            # Empty database/fresh sign-in: all sidebar destinations must open
+            # immediately, before any evaluation or provider request.
+            for button, panel in [("jump-evidence","run-evidence-panel"),("jump-compare","compare-panel"),("jump-history","run-history"),("jump-suites","product-suites"),("jump-case","selected-case-panel")]:
+                page.locator("#"+button).click()
+                expect(page.locator("#"+panel)).to_be_visible()
+                expect(page.locator("#"+button)).to_have_attribute("aria-current","page")
             expect(page.locator("#jump-case")).to_have_attribute("aria-current","page")
             expect(page.locator("#product-suites")).to_be_hidden()
             assert page.locator(".dashboard-sidebar .dashboard-nav-row").count() == 5
@@ -154,6 +161,29 @@ with tempfile.TemporaryDirectory() as tempdir:
             expect(page.locator("#advisory-prism-state")).to_contain_text("Failed")
             assert page.locator("#advisory-result article").count() == 4
             assert not errors, errors
+            # Optional actual previous-release cached JS/CSS regression. The new
+            # shell must remain usable even when served older unversioned assets.
+            for legacy_var, asset in [("SVARATRACE_TEST_LEGACY_APP_JS","app.js"),("SVARATRACE_TEST_LEGACY_PRODUCT_CSS","product-design.css")]:
+                legacy = os.getenv(legacy_var)
+                if not legacy:
+                    continue
+                old = browser.new_page(viewport={"width":1440,"height":900})
+                old_errors=[]
+                old.on("pageerror",lambda error:old_errors.append(str(error)))
+                def stale_asset(route):
+                    route.fulfill(path=legacy,content_type="application/javascript" if asset.endswith(".js") else "text/css")
+                old.route(re.compile(r"/"+re.escape(asset)+r"\?v=[0-9a-f]+$"),stale_asset)
+                old.goto(base,wait_until="networkidle")
+                old.locator("#hero-open").click()
+                old.locator("#workspace-password").fill("fixture-test-password")
+                old.locator("#signin-submit").click()
+                old.locator("#case-list li").first.wait_for()
+                for button,panel in [("jump-compare","compare-panel"),("jump-history","run-history"),("jump-suites","product-suites")]:
+                    old.locator("#"+button).click()
+                    expect(old.locator("#"+panel)).to_be_visible()
+                assert not old_errors, old_errors
+                old.close()
+                print("Stale asset recovery passed: "+asset)
             browser.close()
         print("Browser smoke passed: workflow tabs, light/dark, auth, fixture run/export, five workspace views, mobile width, sign-out, all four mock advisory states and retained results; no paid calls.")
     finally:

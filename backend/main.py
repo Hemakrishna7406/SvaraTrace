@@ -164,7 +164,18 @@ def get_audio(audio_id: str, request: Request):
     return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
+class RevalidatingFrontend(StaticFiles):
+    """Prevent mixing obsolete frontend scripts/styles after a branch update."""
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if path in ("", ".", "index.html") or path.endswith(".html"):
+            response.headers["Cache-Control"] = "no-store"
+        else:
+            response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        return response
+
+
 # API routes must precede the optional static mount.
 frontend = Path(__file__).resolve().parents[1] / "frontend"
 if frontend.is_dir():
-    app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
+    app.mount("/", RevalidatingFrontend(directory=frontend, html=True), name="frontend")
