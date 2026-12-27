@@ -1,0 +1,90 @@
+/* SvaraTrace product layer: actual BoardUI utilities and components are rendered
+   at build time; semantic tokens adapt them to the existing teal identity. */
+:root, :root[data-theme="dark"] {
+  --font-inter: -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Noto Sans",Arial,sans-serif;
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-subtle);
+  --color-text-tertiary: var(--ink-subtle);
+  --color-background-primary-default: var(--surface);
+  --color-background-primary-hover: var(--surface-hover);
+  --color-background-primary-active: var(--surface-muted);
+  --color-background-primary-disabled: var(--surface-soft);
+  --color-border-button-default: var(--line);
+  --color-border-button-hover: var(--line-control);
+  --color-border-button-active: var(--line-accent);
+  --color-border-focus-ring: var(--focus);
+  --color-separator-border: var(--line);
+  --color-badge-neutral-background: var(--surface-muted);
+  --gradient-button-primary-default: none;
+  --gradient-button-primary-hover: none;
+  --gradient-button-primary-active: none;
+  --gradient-button-primary-disabled: none;
+  --radius: 12px;
+  --radius-control: 9px;
+}
+body {font-feature-settings:"kern","liga","tnum";letter-spacing:-.008em}
+.header {border-bottom-color:var(--line);box-shadow:none}
+.header-inner {gap:clamp(10px,2vw,24px)}
+.product-nav {gap:clamp(8px,1.6vw,18px)}
+.product-nav a[aria-current] {border-radius:7px;background:var(--teal-pale);color:var(--teal-dark);border-color:transparent}
+.product-nav a {padding-inline:12px;border-radius:7px}
+.boardui-control {border-radius:9px;min-height:40px;font-size:14px;font-weight:500;line-height:1.25;box-shadow:none;transition:background 120ms ease,border-color 120ms ease;color:var(--ink);gap:4px}
+.boardui-control:not([hidden]) {display:inline-flex}
+.boardui-control .boardui-label {display:inline-flex;min-width:0;align-items:center;justify-content:center;gap:8px}
+.boardui-control>span {min-width:0;flex-shrink:1}
+.boardui-control:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+.boardui-control:disabled {cursor:not-allowed;opacity:.66}
+.boardui-control.primary-button {background:var(--action-bg);border-color:var(--action-bg);color:var(--action-ink);box-shadow:none}
+.boardui-control.primary-button:hover:not(:disabled) {background:var(--action-hover)}
+.boardui-control.secondary-button {background:var(--surface);border-color:var(--line-control);color:var(--ink);box-shadow:none}
+.boardui-control.secondary-button:hover:not(:disabled) {background:var(--surface-hover);border-color:var(--line-accent)}
+.boardui-counter {font-size:12px;padding:4px 8px;background:var(--surface-muted);border-color:transparent;border-radius:6px}
+.boardui-divider {margin:12px 0 18px}
+.boardui-auth-heading {display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.boardui-auth-heading h2 {margin:0}
+.boardui-auth-mark,.process-icon {display:grid;place-items:center;width:42px;height:42px;flex:none;background:var(--teal-pale);color:var(--teal);border-radius:10px}
+.signin-panel {border-radius:16px;box-shadow:0 6px 28px var(--shadow-soft)}
+.signin-panel form {gap:12px}
+.signin-submit .boardui-label {width:100%}
+.signin-submit {justify-content:center}
+.landing-hero {padding-top:clamp(40px,6vw,76px);padding-bottom:clamp(28px,4vw,56px)}
+.hero-copy h1 {font-weight:650;letter-spacing:-.045em;line-height:1.08}
+.hero-specimen {border-radius:16px;box-shadow:0 12px 32px var(--shadow-depth)}
+.hero-actions .boardui-control {min-height:46px}
+.process-list {gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.process-list li,.process-list li:first-child {padding:22px;grid-template-columns:42px 1fr;gap:8px 12px}
+.process-list .process-icon {grid-row:1/3}
+.process-list .process-index {grid-column:2;font-size:11px;letter-spacing:.1em;color:var(--ink-subtle);font-weight:600}
+.process-list li div {grid-column:2}
+.dashboard-grid .queue,.dashboard-grid .evaluation,.dashboard-grid .history-panel {border-radius:12px;box-shadow:none}
+.dashboard-grid .queue-head {padding-block:18px 14px}
+.dashboard-grid .queue-head h2,.dashboard-grid h2 {font-weight:650;letter-spacing:-.02em}
+.dashboard-grid .queue-slot .case-button {border-left-width:3px}
+.dashboard-grid .queue-slot .case-button[aria-current=true] {background:var(--selection)}
+.dashboard-grid .reference-panel {border-radius:10px;background:var(--surface-soft)}
+.dashboard-grid .workspace-nav button,.workspace-nav .boardui-control {padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);min-height:36px}
+.workspace-nav .boardui-control:hover {background:var(--teal-pale);border-color:var(--line-accent)}
+.dashboard-grid .metrics>div {border-radius:9px}
+.dashboard-grid .result-state {border-radius:10px}
+.advisory-action {border-radius:12px;padding:12px;gap:8px}
+.advisory-action .boardui-control {justify-content:flex-start;min-height:44px;white-space:normal;text-align:start;overflow:visible}
+.advisory-action .boardui-control>span {min-width:0;white-space:normal;justify-content:flex-start}
+.advisory-action .boardui-control .boardui-label {justify-content:flex-start}
+.advisory-action[data-selected=true] {background:var(--teal-pale);border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.advisory-result-panel {border-radius:10px}
+@media (max-width:680px) {
+  .product-nav {gap:2px}
+  .product-nav a {padding-inline:6px}
+  .dashboard-grid .workspace-nav button,.workspace-nav .boardui-control {min-height:44px}
+  .boardui-control {font-size:14px;min-height:44px}
+  .process-list li,.process-list li:first-child {padding:16px}
+}
+@media (prefers-reduced-motion:reduce) {.boardui-control {transition:none}}
+/* BoardUI's generated text tokens drive readable section hierarchy. */
+.hero-copy h1 {font-size:clamp(2.25rem,5vw,4rem);font-weight:var(--text-display-3-semibold--font-weight,600)}
+.workbench-intro h1,.signin-copy h1 {font-weight:var(--text-display-3-semibold--font-weight,600)}
+.dashboard-grid .queue-head h2,.dashboard-grid h2,.signin-panel h2 {font-size:var(--text-title-2-semibold,1.25rem);font-weight:var(--text-title-2-semibold--font-weight,600);line-height:1.35}
+.dashboard-grid .evidence-section h3,.process-list h3 {font-size:var(--text-body-regular,.875rem);font-weight:600}
+.fine-print,.queue-status {font-size:var(--text-caption-1-regular,.75rem);line-height:1.55}
+.advisory-action[data-selected=true] .boardui-control[aria-pressed=true] {background:var(--action-bg);border-color:var(--action-bg);color:var(--action-ink)}
+.advisory-action[data-selected=true] .boardui-control[aria-busy=true] {opacity:1}

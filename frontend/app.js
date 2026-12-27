@@ -1391,7 +1391,8 @@
     product.password.disabled = session.signing || preview;
     product.passwordToggle.disabled = session.signing || preview;
     product.signinForm.setAttribute("aria-busy", session.signing ? "true" : "false");
-    product.signinSubmit.firstChild.textContent = session.signing ? "Signing in… " : "Sign in ";
+    const authButtonLabel = product.signinSubmit.querySelector(".boardui-label") || product.signinSubmit;
+    authButtonLabel.firstChild.textContent = session.signing ? "Signing in… " : "Sign in ";
   }
 
   function validateSession(data) {

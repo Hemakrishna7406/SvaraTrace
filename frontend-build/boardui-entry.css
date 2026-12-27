@@ -1,0 +1,10 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "./vendor/boardui/styles/theme.css";
+@import "./vendor/boardui/styles/typography.css";
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./vendor/boardui/components/base/buttons/button.tsx";
+@source "./vendor/boardui/components/base/divider/divider.tsx";
+@source "./vendor/boardui/components/base/badges/counter.tsx";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant rtl (&:dir(rtl));
+@source inline("text-display-3-semibold text-title-1-semibold text-title-2-semibold text-title-3-semibold text-body-regular text-caption-1-regular");
