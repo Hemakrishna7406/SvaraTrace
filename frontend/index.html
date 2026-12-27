@@ -305,10 +305,10 @@
             <div class="section-heading"><h3 id="advisory-heading">Model-assisted transcript triage</h3><span class="section-note">Optional advisory</span></div>
             <p class="fine-print">Use saved live transcript evidence only. Each enabled action makes separate Sarvam API requests and may spend credits. These suggestions do not alter WER, exact entity checks or the lexical release gate.</p>
             <div class="advisory-actions">
-              <button type="button" id="advisory-analysis" class="secondary-button" disabled>Analyze with Sarvam 105B</button>
-              <button type="button" id="advisory-translation" class="secondary-button" disabled>Translate to English</button>
-              <button type="button" id="advisory-prism" class="secondary-button" disabled>Review meaning with Prism</button>
-              <button type="button" id="advisory-dictate" class="secondary-button" disabled>Compare Dictate raw &amp; finished</button>
+              <div class="advisory-action" data-phase="unavailable" data-selected="false"><div class="advisory-state" id="advisory-analysis-state">Unavailable</div><button type="button" id="advisory-analysis" class="secondary-button" aria-describedby="advisory-analysis-state advisory-analysis-hint" aria-pressed="false" disabled>Analyze with Sarvam 105B</button><p class="advisory-hint fine-print" id="advisory-analysis-hint"></p></div>
+              <div class="advisory-action" data-phase="unavailable" data-selected="false"><div class="advisory-state" id="advisory-translation-state">Unavailable</div><button type="button" id="advisory-translation" class="secondary-button" aria-describedby="advisory-translation-state advisory-translation-hint" aria-pressed="false" disabled>Translate to English</button><p class="advisory-hint fine-print" id="advisory-translation-hint"></p></div>
+              <div class="advisory-action" data-phase="unavailable" data-selected="false"><div class="advisory-state" id="advisory-prism-state">Unavailable</div><button type="button" id="advisory-prism" class="secondary-button" aria-describedby="advisory-prism-state advisory-prism-hint" aria-pressed="false" disabled>Review meaning with Prism</button><p class="advisory-hint fine-print" id="advisory-prism-hint"></p></div>
+              <div class="advisory-action" data-phase="unavailable" data-selected="false"><div class="advisory-state" id="advisory-dictate-state">Unavailable</div><button type="button" id="advisory-dictate" class="secondary-button" aria-describedby="advisory-dictate-state advisory-dictate-hint" aria-pressed="false" disabled>Compare Dictate raw &amp; finished</button><p class="advisory-hint fine-print" id="advisory-dictate-hint"></p></div>
             </div>
             <p id="advisory-status" class="fine-print" role="status"></p>
             <div id="advisory-result" class="advisory-result" hidden></div>

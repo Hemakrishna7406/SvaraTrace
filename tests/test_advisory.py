@@ -12,7 +12,7 @@ from backend import auth, advisory, main
 from backend.semantic import translate_evidence, evaluate_prism
 from backend.cases import CASE_BY_ID
 from backend.sarvam import PipelineResult, SPEAKER, TTS_MODEL
-from backend.triage import analyze_evidence, TriageError, MODEL, MAX_TOKENS
+from backend.triage import analyze_evidence, TriageError, MODEL, MAX_TOKENS, _USER_TASK
 
 
 def valid_triage():
@@ -39,7 +39,7 @@ class TestTriageAdapter(unittest.TestCase):
             self.assertIsNone(payload["reasoning_effort"])
             self.assertEqual(payload["max_tokens"],MAX_TOKENS)
             self.assertEqual(payload["response_format"]["type"],"json_schema")
-            self.assertEqual(json.loads(payload["messages"][1]["content"]),evidence)
+            self.assertEqual(json.loads(payload["messages"][1]["content"].removeprefix(_USER_TASK)),evidence)
             self.assertNotIn("test-api-key",request.content.decode())
             return httpx.Response(200,json=provider_body())
         with httpx.Client(transport=httpx.MockTransport(handler)) as client:
@@ -47,6 +47,17 @@ class TestTriageAdapter(unittest.TestCase):
         self.assertEqual(observed,["https://api.sarvam.ai/v2/chat/completions"])
         self.assertEqual(result["summary"],valid_triage()["summary"])
         self.assertNotIn("provider-private-id",str(result))
+
+    def test_generic_or_ungrounded_response_rejected(self):
+        evidence = {"reference": "Appointment 4 PM.", "transcript": "Appointment 5 PM.", "wer": 0.33}
+        generic = "The user wants a summary of the user's request."
+        for data in ({"summary": generic, "differences": [], "possible_causes": [generic], "next_steps": [generic]},
+                     dict(valid_triage(), differences=[]),
+                     dict(valid_triage(), differences=[{"reference_excerpt": "PM", "transcript_excerpt": "PM", "observation": "Same"}])):
+            with self.subTest(data=data):
+                with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=provider_body(data)))) as client:
+                    with self.assertRaises(TriageError):
+                        analyze_evidence(evidence, "test-api-key", client=client)
 
     def test_invalid_hypothesis_excerpt_and_provider_errors(self):
         evidence={"reference":"Appointment 4 PM.","transcript":"Appointment 5 PM."}
@@ -108,7 +119,7 @@ class TestAdvisoryApi(unittest.TestCase):
         observed=[]
         def handler(request):
             payload=json.loads(request.content)
-            evidence=json.loads(payload["messages"][1]["content"])
+            evidence=json.loads(payload["messages"][1]["content"].removeprefix(_USER_TASK))
             self.assertEqual(evidence["reference"],case.reference)
             self.assertEqual(evidence["transcript"],live["transcript"])
             self.assertEqual(evidence["wer"],live["wer"])
@@ -134,6 +145,30 @@ class TestAdvisoryApi(unittest.TestCase):
         history=self.client.get("/api/history").json()["runs"]
         self.assertEqual(history[0]["wer"],live["wer"])
         self.assertNotIn("analysis",history[0])
+
+    def test_mixed_translation_route_reserves_budget(self):
+        self.login()
+        case = CASE_BY_ID["mix-ta-03"]
+        result = PipelineResult(b"audio", case.reference, 100, TTS_MODEL, SPEAKER, {}, ())
+        with patch.object(main, "run_pipeline", return_value=result):
+            live = self.client.post("/api/runs", json={"case_id": case.id, "mode": "live"}).json()
+        url = "/api/runs/" + live["run_id"] + "/advisory/translation"
+        observed = []
+        def handler(request):
+            observed.append(request.url.path)
+            payload = json.loads(request.content)
+            self.assertEqual(payload["model"], "mayura:v1")
+            self.assertEqual(payload["mode"], "formal")
+            return httpx.Response(200, json={"source_language_code": "ta-IN", "translated_text": "Give Priya 250 rupees."})
+        with patch.dict(os.environ, {"SVARATRACE_TRANSLATION_ENABLED": "true"}):
+            with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+                with patch.object(advisory, "translate_evidence", side_effect=lambda e,k:translate_evidence(e,k,client=client)):
+                    result = self.client.post(url)
+                    self.assertEqual(result.status_code, 200, result.text)
+                    self.assertEqual(result.json()["result"]["model"], "mayura:v1")
+                    self.assertEqual(self.client.post(url).status_code, 429)
+        self.assertEqual(observed, ["/translate", "/translate"])
+        self.assertEqual(advisory._attempts, {"translation": 1})
 
     def test_translation_prism_explicit_routes_and_separate_limits(self):
         self.login()

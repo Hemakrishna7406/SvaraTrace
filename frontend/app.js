@@ -609,35 +609,65 @@
 
   const advisoryLabels = {analysis: "Sarvam 105B transcript triage", translation: "Sarvam Translate English review", prism: "Sarvam Prism semantic review", dictate: "Dictate same-audio recognition comparison"};
 
+  function advisoryViewState(action, record, eligible) {
+    const key = record.key + ":" + action;
+    const stored = state.advisoryRecords.get(key);
+    const busy = state.advisoryBusy === key;
+    const needsCurrentAudio = action === "dictate" && (record.source !== "session" || !record.data.audio_url);
+    const reason = !eligible ? "Requires a saved live run and authenticated workspace."
+      : !state.advisoryAvailable[action] ? "Provider is not enabled on this server."
+      : needsCurrentAudio ? "Current-run audio required; saved history does not retain audio."
+      : state.advisoryBusy !== null && !busy ? "Another advisory is running; wait to avoid concurrent requests." : "";
+    let phase = busy ? "running" : stored?.error ? "error"
+      : ["not_needed", "unsupported"].includes(stored?.result?.status) ? "skipped"
+      : stored?.result?.status === "degraded" ? "degraded"
+      : stored?.result ? "success" : reason ? "unavailable" : "ready";
+    return {phase, reason, stored, busy};
+  }
+
   function renderAdvisory() {
     const record = viewedRun();
     refs.advisorySection.hidden = isPreview || !record || record.data.mode !== "live";
     if (refs.advisorySection.hidden) return;
     const eligible = record.data.history_saved === true && typeof record.data.run_id === "string"
       && /^[0-9a-f]{32}$/.test(record.data.run_id) && session.required && session.authenticated;
-    for (const [action, button] of Object.entries(refs.advisoryButtons)) {
-      const needsCurrentAudio = action === "dictate" && (record.source !== "session" || !record.data.audio_url);
-      button.disabled = !eligible || !state.advisoryAvailable[action] || state.advisoryBusy !== null || needsCurrentAudio;
-      button.title = !state.advisoryAvailable[action] ? "Provider is not enabled on this server." : needsCurrentAudio ? "Dictate needs current-run audio; history stores transcripts only." : "";
-    }
     const selected = state.advisorySelected.get(record.key);
-    const resultKey = selected ? record.key + ":" + selected : null;
-    const status = resultKey ? state.advisoryRecords.get(resultKey) : null;
+    const phases = {ready: "Ready", running: "Running…", success: "Completed", skipped: "Skipped · no API call", degraded: "Degraded · raw fallback", error: "Failed", unavailable: "Unavailable"};
     refs.advisoryResult.replaceChildren();
     refs.advisoryResult.hidden = true;
-    if (resultKey && state.advisoryBusy === resultKey) {
-      refs.advisoryStatus.textContent = "Request in progress. This may consume credits.";
-      return;
+    for (const [action, button] of Object.entries(refs.advisoryButtons)) {
+      const view = advisoryViewState(action, record, eligible);
+      const card = button.closest(".advisory-action");
+      card.dataset.phase = view.phase;
+      card.dataset.selected = String(selected === action);
+      const badge = card.querySelector(".advisory-state");
+      badge.textContent = phases[view.phase] + (selected === action ? " · Last selected" : "");
+      const hint = card.querySelector(".advisory-hint");
+      hint.textContent = view.reason || (view.phase === "running" ? "Waiting for the provider response. Credits may be consumed."
+        : view.stored?.error || (view.phase === "skipped" ? view.stored.result.notes || "No provider request was needed."
+        : view.phase === "success" || view.phase === "degraded" ? "Result below. Running again may use more credits."
+        : action === "translation" ? "Native and code-mixed cases use their supported translation routes. English evidence needs no translation." : ""));
+      button.disabled = view.busy || Boolean(view.reason);
+      button.setAttribute("aria-busy", String(view.busy));
+      button.setAttribute("aria-pressed", String(selected === action));
+      if (view.phase === "running" || view.stored) {
+        refs.advisoryResult.hidden = false;
+        const panel = element("article", "advisory-result-panel");
+        panel.dataset.phase = view.phase;
+        panel.append(element("h4", "", advisoryLabels[action] + " · " + phases[view.phase]));
+        refs.advisoryResult.append(panel);
+        if (view.busy) panel.append(element("p", "fine-print", "Request in progress. Waiting for a real provider response; no percentage estimate available."));
+        else if (view.stored.error) panel.append(element("p", "", view.stored.error));
+        else renderAdvisoryOutput(panel, action, view.stored.result);
+      }
     }
-    refs.advisoryStatus.textContent = !eligible ? "This action requires a saved live run and authenticated workspace."
-      : status?.error || (!Object.values(state.advisoryAvailable).some(Boolean)
-        ? "No advisory provider is enabled on this server."
-        : "Select an enabled action to analyze the saved transcript. No request is automatic.");
-    if (!status?.result) return;
-    const output = status.result;
-    const block = refs.advisoryResult;
-    block.hidden = false;
-    block.append(element("h4", "", advisoryLabels[selected] || "Advisory"));
+    refs.advisoryStatus.textContent = !eligible ? "Advisory actions require a saved live run and authenticated workspace."
+      : state.advisoryBusy ? "An advisory request is in progress. Wait before starting another."
+      : selected ? advisoryLabels[selected] + " · " + phases[advisoryViewState(selected, record, eligible).phase] + ". Results remain below for this run."
+      : "Choose an enabled action. No provider request is automatic.";
+  }
+
+  function renderAdvisoryOutput(block, selected, output) {
     block.append(element("p", "fine-print", "Model-generated advice only · Not an audio examination or measured score"));
     if (selected === "analysis") {
       block.append(element("p", "", output.summary));
@@ -657,6 +687,7 @@
       }
     } else if (selected === "translation") {
       block.append(element("p", "", output.notes || ""));
+      if (output.model) block.append(element("p", "fine-print", "Provider model: " + output.model));
       if (output.status === "completed" || output.status === "not_needed") {
         const pair = element("div", "advisory-difference");
         pair.append(element("h5", "", "Reference in English"), element("p", "", output.reference_translation || "(empty)"),
@@ -682,6 +713,17 @@
         const detail = element("div", "advisory-difference");
         detail.append(element("h5", "", label), element("p", "", value || "(empty)"), element("p", "fine-print", scoreLabel(score)));
         block.append(detail);
+      }
+      if (output.usage && typeof output.usage === "object") {
+        const usage = element("div", "advisory-difference");
+        usage.append(element("h5", "", "Provider usage"));
+        for (const [label, field] of [["Audio duration (s)", "audio_duration_s"], ["Words", "words"], ["Input tokens", "llm_input_tokens"], ["Output tokens", "llm_output_tokens"]]) {
+          usage.append(element("p", "fine-print", label + ": " + (output.usage[field] ?? "Unavailable")));
+        }
+        if (output.missing_usage_fields?.length || Object.values(output.usage).some(value => value == null) || !["audio_duration_s", "words", "llm_input_tokens", "llm_output_tokens"].every(field => field in output.usage)) {
+          usage.append(element("p", "fine-print", "Provider usage metadata is incomplete; unavailable counts are not zero."));
+        }
+        block.append(usage);
       }
       block.append(element("p", "fine-print", "The raw and finished scores compare the same reference. A lower word-error rate alone is not proof of improved recognition or naturalness."));
     }

@@ -149,6 +149,18 @@ class DictateTests(unittest.TestCase):
                     self.call(lambda _: httpx.Response(200, json=value))
                 self.assertNotIn(KEY, str(ctx.exception))
 
+    def test_incomplete_usage_counts_keep_valid_text_without_invention(self):
+        for usage in ({"audio_duration_s": 1, "words": 3}, {"audio_duration_s": 1}):
+            result, requests = self.call(lambda _: httpx.Response(200, json=body(usage=usage)))
+            self.assertEqual(len(requests), 1)
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["transcript"], "hello um world")
+            self.assertEqual(result["text"], "Hello world.")
+            for field in ("words", "llm_input_tokens", "llm_output_tokens"):
+                self.assertEqual(result["usage"][field], usage.get(field))
+            self.assertIn("llm_input_tokens", result["missing_usage_fields"])
+            self.assertIn("unavailable", result["notes"])
+
     def test_invalid_usage_rejected(self):
         for updates in ({"audio_duration_s": True}, {"audio_duration_s": 0}, {"audio_duration_s": 30},
                         {"audio_duration_s": 12.5}, {"words": True}, {"words": -1},

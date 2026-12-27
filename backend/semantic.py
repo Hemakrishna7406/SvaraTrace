@@ -12,6 +12,10 @@ import httpx
 
 BASE_URL = "https://api.sarvam.ai"
 TRANSLATE_MODEL = "sarvam-translate:v1"
+MIXED_TRANSLATE_MODEL = "mayura:v1"
+# Mayura explicitly handles mixed input; mode controls *output* style.
+MIXED_LANGUAGES = frozenset({"bn-IN", "gu-IN", "hi-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"})
+MAX_MIXED_INPUT = 1000
 PRISM_MODEL = "sarvam-prism"
 TARGET_LANGUAGE = "en-IN"
 NATIVE_LANGUAGES = frozenset({
@@ -79,12 +83,12 @@ def _post(client: httpx.Client, path: str, payload: dict, api_key: str, stage: s
     return body
 
 
-def _translate(client: httpx.Client, text: str, language: str, api_key: str) -> str:
+def _translate(client: httpx.Client, text: str, language: str, api_key: str, model: str) -> str:
     if not text.strip():
         return ""
     body = _post(client, "/translate", {
         "input": text, "source_language_code": language, "target_language_code": TARGET_LANGUAGE,
-        "model": TRANSLATE_MODEL, "mode": "formal", "numerals_format": "international",
+        "model": model, "mode": "formal", "numerals_format": "international",
     }, api_key, "Sarvam Translate")
     value = body.get("translated_text")
     if (not isinstance(value, str) or not value.strip() or len(value) > MAX_OUTPUT
@@ -93,11 +97,26 @@ def _translate(client: httpx.Client, text: str, language: str, api_key: str) -> 
     return value
 
 
-def translate_evidence(evidence: dict, api_key: str, *, client: httpx.Client | None = None) -> dict:
-    """Translate native Indic reference and observed text independently into English.
+def translation_model(evidence: dict) -> str | None:
+    """Select an explicit documented model; None means no provider call."""
+    language = evidence.get("language_code")
+    mixed = evidence.get("code_mixed")
+    if not isinstance(language, str):
+        return None
+    if mixed is True and language in MIXED_LANGUAGES:
+        if all(isinstance(evidence.get(field), str) and len(evidence[field]) <= MAX_MIXED_INPUT
+               for field in ("reference", "transcript")):
+            return MIXED_TRANSLATE_MODEL
+    if mixed is False and language in NATIVE_LANGUAGES:
+        return TRANSLATE_MODEL
+    return None
 
-    Code-mixed categories are intentionally unvalidated; do not spend credits or
-    misrepresent translation accuracy. Empty observed speech remains empty.
+
+def translate_evidence(evidence: dict, api_key: str, *, client: httpx.Client | None = None) -> dict:
+    """Translate reference and observed text independently into formal English.
+
+    Mayura supports mixed Indic-English content; mixed quality remains unvalidated.
+    Empty observed speech remains empty. No automatic fallback or retries.
     """
     reference, observed = _texts(evidence)
     language = evidence.get("language_code")
@@ -106,18 +125,21 @@ def translate_evidence(evidence: dict, api_key: str, *, client: httpx.Client | N
         "target_language_code": TARGET_LANGUAGE, "reference_translation": None,
         "transcript_translation": None,
     }
-    if evidence.get("code_mixed") is not False:
-        return dict(result, status="unsupported", notes="Translation of code-mixed or unclassified evidence is not validated; no provider call was made.")
-    if language == TARGET_LANGUAGE:
+    mixed = evidence.get("code_mixed")
+    model = translation_model(evidence)
+    if mixed is False and language == TARGET_LANGUAGE:
         return dict(result, status="not_needed", reference_translation=reference, transcript_translation=observed,
                     notes="Evidence is already English; no provider call was made.")
-    if not isinstance(language, str) or language not in NATIVE_LANGUAGES:
-        return dict(result, status="unsupported", notes="This source language is not enabled for translation; no provider call was made.")
+    if model is None:
+        return dict(result, status="unsupported", notes="This source language, classification or input length is unsupported; no provider call was made.")
     with _client(client) as active:
-        reference_en = _translate(active, reference, language, api_key)
-        observed_en = _translate(active, observed, language, api_key)
-    return dict(result, status="completed", reference_translation=reference_en, transcript_translation=observed_en,
-                notes="Independent formal English translations for inspection only; translation may conceal or introduce errors. Read the original evidence.")
+        reference_en = _translate(active, reference, language, api_key, model)
+        observed_en = _translate(active, observed, language, api_key, model)
+    notes = "Independent formal English translations for inspection only; translation may conceal or introduce errors. Read the original evidence."
+    if mixed:
+        notes += " Mayura mixed-source handling is supported by provider documentation but translation quality for these cases is not yet validated."
+    return dict(result, model=model, status="completed", reference_translation=reference_en, transcript_translation=observed_en,
+                notes=notes)
 
 
 def _choice(answer: Any, allowed: dict[str, str]) -> dict:
