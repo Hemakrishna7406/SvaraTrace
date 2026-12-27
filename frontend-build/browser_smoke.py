@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 import urllib.request
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parent.parent
 with tempfile.TemporaryDirectory() as tempdir:
@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tempdir:
             page.goto(base, wait_until="networkidle")
             page.locator("#hero-open.boardui-control").wait_for()
             page.locator("#specimen-next").click()
-            assert page.locator("#specimen-position").inner_text() == "Stage 2 of 3"
+            expect(page.locator("#specimen-position")).to_have_text("Stage 2 of 3")
             page.locator("#theme-toggle").click()
             assert page.locator("html").get_attribute("data-theme") == "dark"
             page.locator("#theme-toggle").click()
@@ -76,6 +76,9 @@ with tempfile.TemporaryDirectory() as tempdir:
             page.locator("#theme-toggle").click()
             assert page.locator("html").get_attribute("data-theme") == "light"
             page.locator("#signout-button").click()
+            page.locator("#hero-open").wait_for()
+            assert page.locator("#signout-button").is_hidden()
+            page.locator("#hero-open").click()
             page.locator("#workspace-password").wait_for()
             assert not errors, errors
             browser.close()
